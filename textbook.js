@@ -1,0 +1,207 @@
+(() => {
+  "use strict";
+
+  const books = window.TEXTBOOK_WORDS;
+  const root = document.getElementById("textbook-content");
+  const key = "shanghai-vocab:textbook:v1";
+  const modes = {dictation:"听写", spelling:"看中文拼写", meaning:"英选中"};
+  const saved = (() => {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+  })();
+  const store = () => {
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch {}
+  };
+  let book = books[saved.book] ? Number(saved.book) : 0;
+  let unit = books[book].units[saved.unit] ? Number(saved.unit) : 0;
+  let session, initialized = false, activeAudio, audioContext, sequence = 0;
+  const decoded = new Map();
+  const esc = str => String(str).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  function canon(str) {
+    return str.normalize("NFKC").toLowerCase().replace(/[‘’]/g,"'").replace(/[‐‑–—]/g,"-")
+      .replace(/…/g,"...").replace(/[.!?]+$/,"").trim().replace(/\s+/g," ");
+  }
+  const current = () => books[book].units[unit];
+  const keyFor = () => books[book].id + ":" + unit;
+  const stats = () => saved.units?.[keyFor()] || {wrong:[]};
+  const words = () => current().rows.map(([word,gloss,alt],i) => ({word,gloss,alt,id:i}));
+
+  function shuffle(source) {
+    const items = source.slice();
+    for (let i=items.length-1;i>0;i--) {
+      const j = Math.floor(Math.random() * (i+1));
+      [items[i],items[j]] = [items[j],items[i]];
+    }
+    return items;
+  }
+  function stopAudio() {
+    sequence++;
+    if (activeAudio) { activeAudio.stop(); activeAudio = null; }
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  const pronounce = word => word.replace(/\s*\([^)]*\)/g,"").replace(/…|\.{3}/g,"").trim();
+  async function play(word) {
+    stopAudio();
+    const now = sequence;
+    const status = text => {
+      if (sequence === now) {
+        const n = root.querySelector("#tb-audio-status");
+        if (n) n.textContent = text;
+      }
+    };
+    status("");
+    const part = current().audio?.[word.id];
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (part && AudioEngine) {
+      const url = "assets/textbook/" + books[book].id + "-" + (unit+1) + ".mp3?v=1";
+      try {
+        audioContext ||= new AudioEngine();
+        // Resume in the original click or tap (required on mobile browsers).
+        const unlocked = audioContext.resume();
+        let pending = decoded.get(url);
+        if (!pending) {
+          status("正在载入本单元读音…");
+          pending = fetch(url,{signal:AbortSignal.timeout(8000)}).then(r => {
+            if (!r.ok) throw Error("Audio unavailable");
+            return r.arrayBuffer();
+          }).then(bytes => audioContext.decodeAudioData(bytes));
+          decoded.set(url,pending);
+          pending.catch(()=>decoded.delete(url));
+        }
+        const [buffer] = await Promise.all([pending,unlocked]);
+        if (sequence !== now) return;
+        const node = audioContext.createBufferSource();
+        node.buffer = buffer;
+        node.connect(audioContext.destination);
+        node.start(0,part[0],part[1]-part[0]);
+        activeAudio = node;
+        node.onended = () => { if (activeAudio === node) activeAudio=null; node.disconnect(); };
+        status("");
+        return;
+      } catch {}
+    }
+    if (sequence !== now) return;
+    const error = () => status("暂时无法播放。可重试，或切换到「看中文拼写」。");
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return error();
+    const u = new SpeechSynthesisUtterance(pronounce(word.word));
+    u.lang = "en-GB"; u.rate = 0.78; u.onerror = error;
+    status("");
+    speechSynthesis.speak(u);
+  }
+
+  function catalog() {
+    const list = words(), {wrong=[],last} = stats();
+    root.innerHTML = `<div class="panel tb-catalog">
+      <div class="tb-picker"><label>册别<select data-tb-picker="book">${books.map((b,i)=>`<option value="${i}" ${i===book?"selected":""}>${esc(b.label)}</option>`).join("")}</select></label>
+      <label>单元<select data-tb-picker="unit">${books[book].units.map((u,i)=>`<option value="${i}" ${i===unit?"selected":""}>Unit ${i+1} · ${esc(u.title)}</option>`).join("")}</select></label></div>
+      <div class="tb-unit"><div><span class="section-kicker">UNIT ${String(unit+1).padStart(2,"0")}</span><h2>${esc(current().title)}</h2><p class="muted">${list.length} 个词条 · 按课本词表顺序${last ? " · 上次 "+modes[last.mode]+" "+last.right+"/"+last.total : ""}</p></div></div>
+      <div class="tb-actions" aria-label="开始测验">
+        <label class="tb-size">题量<select id="tb-count"><option value="10" ${saved.count!=="20"&&saved.count!=="all"?"selected":""}>10 题</option><option value="20" ${saved.count==="20"?"selected":""}>20 题</option><option value="all" ${saved.count==="all"?"selected":""}>全单元</option></select></label>
+        ${Object.entries(modes).map(([id,text])=>`<button type="button" data-tb-start="${id}" class="button ${id==="dictation"?"button-primary":"button-ghost"}">${text}</button>`).join("")}
+        ${wrong.length ? `<button type="button" class="button button-ghost" data-tb-action="retry-saved">只练错词 · ${wrong.length}</button>`:""}
+      </div>
+      <p class="muted tb-note">单元测验单独记录成绩和错词，不改原有生词本、积分或复习计划。</p>
+      <p class="muted" id="tb-audio-status" role="status"></p>
+      <ol class="tb-words" aria-label="本单元词表">${list.map(w=>`<li><div><strong lang="en">${esc(w.word)}</strong><span>${esc(w.gloss)}</span></div><button type="button" class="button button-ghost" data-tb-hear="${w.id}" aria-label="听 ${esc(w.word)}">听发音</button></li>`).join("")}</ol>
+      <p class="muted tb-note">参考：${esc(books[book].source)}。中文为练习提示，发音为合成语音，非教材录音。</p>
+    </div>`;
+  }
+
+  function start(mode, pool, useLimit) {
+    if (!modes[mode] || !pool.length) return;
+    stopAudio();
+    const items = shuffle(pool);
+    if (useLimit && saved.count !== "all") items.splice(Number(saved.count) || 10);
+    session = {mode,items,index:0,answers:[],result:null};
+    question(true);
+  }
+
+  function question(focus) {
+    const {mode,items,index,result} = session;
+    const w = items[index];
+    const textEntry = mode !== "meaning";
+    const options = result?.options || (textEntry ? [] : shuffle([w.gloss,...shuffle([...new Set(words().filter(x=>canon(x.word)!==canon(w.word) && x.gloss!==w.gloss).map(x=>x.gloss))]).slice(0,3)]));
+    session.options = options;
+    root.innerHTML = `<section class="panel tb-quiz">
+      <div class="tb-quiz-head"><span class="section-kicker">UNIT ${unit+1} · ${modes[mode]}</span><button type="button" data-tb-action="exit" class="button button-ghost">回词表</button></div>
+      <progress value="${index+(result?1:0)}" max="${items.length}" aria-label="测验进度"></progress>
+      <p class="muted">第 ${index+1} / ${items.length} 题</p>
+      <h2 id="tb-prompt" tabindex="-1">${mode==="dictation"?"听发音，写出英文":mode==="spelling"?esc(w.gloss):`<span lang="en">${esc(w.word)}</span>`}</h2>
+      ${mode==="dictation"?`<button type="button" data-tb-action="replay" class="button button-ghost">▶ 播放读音</button><p class="muted" id="tb-audio-status" role="status"></p>`:""}
+      <form id="tb-answer">
+      ${textEntry ? `<input id="tb-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="输入英文" aria-label="输入英文" ${result?`disabled value="${esc(result.given)}"`:""}>`
+      : `<div class="tb-options">${options.map((o,i)=>`<button class="button button-ghost" type="button" data-tb-option="${i}" ${result?"disabled":""}>${esc(o)}</button>`).join("")}</div>`}
+      <div class="tb-actions">${result ? `<button type="button" class="button button-primary" data-tb-action="next">${index+1===items.length?"查看结果":"下一题"}</button>`
+        : `${textEntry?'<button type="submit" class="button button-primary">提交答案</button>':""}<button type="button" class="button button-ghost" data-tb-action="skip">跳过</button>`}</div>
+      </form>
+      ${result?`<div class="tb-feedback ${result.correct?"correct":"retry"}" role="status"><strong>${result.correct?"答对了！":result.given?"这题再练一下":"已跳过"}</strong><p>答案：<b lang="en">${esc(w.word)}</b> · ${esc(w.gloss)}</p></div>`:""}
+    </section>`;
+    if (focus) root.querySelector(result ? '[data-tb-action=next]' : mode==="dictation" ? '[data-tb-action=replay]' : textEntry ? '#tb-input' : "#tb-prompt")?.focus({preventScroll:true});
+  }
+
+  function answer(given) {
+    if (!session || session.result) return;
+    stopAudio();
+    const {items,index,mode,options} = session, w = items[index];
+    const alternatives = [w.word,...(w.alt || []),...(w.word.includes("(")?[pronounce(w.word)]:[])];
+    const correct = Boolean(given) && (mode==="meaning" ? given===w.gloss : alternatives.some(x=>canon(x)===canon(given)));
+    session.result = {id:w.id,given,correct,options};
+    session.answers.push(session.result);
+    question(true);
+  }
+
+  function finish() {
+    const {mode,items,answers} = session;
+    const misses = answers.filter(x=>!x.correct), right = items.length-misses.length;
+    const wrong = new Set(stats().wrong);
+    for (const a of answers) a.correct ? wrong.delete(a.id) : wrong.add(a.id);
+    saved.units ||= {};
+    saved.units[keyFor()] = {wrong:[...wrong],last:{mode,right,total:items.length}};
+    store();
+    session.complete = true;
+    root.innerHTML = `<section class="panel tb-quiz">
+      <span class="section-kicker">UNIT ${unit+1} · ${modes[mode]}</span><h2 id="tb-score" tabindex="-1">答对 ${right} / ${items.length} 题</h2>
+      <p class="muted">${misses.length?"错词已记入本单元，可以马上再练。":"本轮全对。下次试试换一种题型。"} </p>
+      <div class="tb-actions">${misses.length?'<button type="button" class="button button-primary" data-tb-action="retry">只重练本轮错词</button>':""}<button type="button" class="button button-ghost" data-tb-action="exit">回单元词表</button></div>
+      ${misses.length?`<ul class="tb-words tb-misses">${misses.map(x=>{const w=words()[x.id];return `<li><div><strong lang="en">${esc(w.word)}</strong><span>${esc(w.gloss)} · 你的答案：${esc(x.given || "未作答")}</span></div></li>`;}).join("")}</ul>`:""}
+    </section>`;
+    root.querySelector("#tb-score").focus({preventScroll:true});
+  }
+
+  root.addEventListener("change",e=>{
+    const input=e.target;
+    if (input.id==="tb-count") { saved.count=input.value; store(); return; }
+    if (!input.dataset.tbPicker) return;
+    stopAudio();
+    if(input.dataset.tbPicker==="book") { book=Number(input.value); unit=0; }
+    else unit=Number(input.value);
+    saved.book=book; saved.unit=unit; store(); catalog();
+    root.querySelector(`[data-tb-picker="${input.dataset.tbPicker}"]`).focus();
+  });
+  root.addEventListener("click",e=>{
+    const b=e.target.closest("button");
+    if (!b) return;
+    const d=b.dataset;
+    if (d.tbHear!==undefined) play(words()[Number(d.tbHear)]);
+    if (d.tbStart) start(d.tbStart,words(),true);
+    if (d.tbOption!==undefined && session && !session.result) answer(session.options[Number(d.tbOption)]);
+    if (d.tbAction==="exit") { stopAudio(); session=null; catalog(); root.querySelector("[data-tb-picker=unit]").focus(); }
+    if (d.tbAction==="replay" && session) play(session.items[session.index]);
+    if (d.tbAction==="skip") answer("");
+    if (d.tbAction==="next" && session?.result) {
+      stopAudio();
+      if (session.index+1===session.items.length) finish();
+      else { session.index++; session.result=null; question(true); }
+    }
+    if (d.tbAction==="retry" && session?.complete) start(session.mode,session.items.filter(w=>session.answers.some(a=>a.id===w.id&&!a.correct)),false);
+    if (d.tbAction==="retry-saved") start(stats().last?.mode || "dictation",words().filter(w=>stats().wrong.includes(w.id)),false);
+  });
+  root.addEventListener("submit",e=>{
+    if (e.target.id!=="tb-answer") return;
+    e.preventDefault();
+    if (!session || session.result) return;
+    const input=root.querySelector("#tb-input");
+    if (input?.value.trim()) answer(input.value.trim());
+  });
+
+  window.SHANGHAI_TEXTBOOK = {stopAudio,show() { if (!initialized) { catalog(); initialized=true; } }};
+})();
