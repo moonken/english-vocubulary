@@ -234,7 +234,7 @@ function showToast(message) {
 // 页面切换统一更新标题、导航态和 hash，刷新后可停留在当前页面。
 function navigate(view) {
   stopPlayback();
-  if (view !== "textbook") window.SHANGHAI_TEXTBOOK.stopAudio();
+  if (view !== "textbook") window.SHANGHAI_TEXTBOOK.leave();
   document.querySelectorAll(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach((element) => element.classList.toggle("active", element.dataset.nav === (view === "textbook" ? "wordbook" : view)));
   const titles = { dashboard: "学习总览", plan: "我的计划", wordbook: "生词本", textbook: "课本单元词表", appendix: "附录专题", study: "词汇学习" };
