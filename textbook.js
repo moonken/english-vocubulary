@@ -13,6 +13,7 @@
   };
   let book = books[saved.book] ? Number(saved.book) : 0;
   let unit = books[book].units[saved.unit] ? Number(saved.unit) : 0;
+  let phonicsRows, openCard;
   let session, initialized = false, activeAudio, audioContext, sequence = 0;
   const decoded = new Map();
   const esc = str => String(str).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -24,6 +25,17 @@
   const keyFor = () => books[book].id + ":" + unit;
   const stats = () => saved.units?.[keyFor()] || {wrong:[]};
   const words = () => current().rows.map(([word,gloss,alt],i) => ({word,gloss,alt,id:i}));
+  const picked = () => new Set((saved.selected?.[keyFor()] || []).filter(i=>Number.isInteger(i)&&i>=0&&i<current().rows.length));
+  function savePicked(ids) {
+    saved.selected ||= {};
+    saved.selected[keyFor()] = [...ids];
+    store();
+    root.querySelectorAll("[data-tb-pick]").forEach(input => { input.checked=ids.has(Number(input.dataset.tbPick)); });
+    root.querySelector("#tb-picked-count").textContent = "已选 " + ids.size + " 个";
+    root.querySelector('[data-tb-action="picked-start"]').disabled = !ids.size;
+    root.querySelector('[data-tb-action="pick-clear"]').disabled = !ids.size;
+    root.querySelector('[data-tb-action="pick-all"]').disabled = ids.size===current().rows.length;
+  }
 
   function shuffle(source) {
     const items = source.slice();
@@ -39,13 +51,12 @@
     if (window.speechSynthesis) speechSynthesis.cancel();
   }
   const pronounce = word => word.replace(/\s*\([^)]*\)/g,"").replace(/…|\.{3}/g,"").trim();
-  async function play(word) {
+  async function play(word, statusElement = root.querySelector("#tb-audio-status"), onPlay) {
     stopAudio();
     const now = sequence;
     const status = text => {
       if (sequence === now) {
-        const n = root.querySelector("#tb-audio-status");
-        if (n) n.textContent = text;
+        if (statusElement?.isConnected) statusElement.textContent = text;
       }
     };
     status("");
@@ -74,6 +85,7 @@
         node.connect(audioContext.destination);
         node.start(0,part[0],part[1]-part[0]);
         activeAudio = node;
+        onPlay?.();
         node.onended = () => { if (activeAudio === node) activeAudio=null; node.disconnect(); };
         status("");
         return;
@@ -83,13 +95,13 @@
     const error = () => status("暂时无法播放。可重试，或切换到「看中文拼写」。");
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return error();
     const u = new SpeechSynthesisUtterance(pronounce(word.word));
-    u.lang = "en-GB"; u.rate = 0.78; u.onerror = error;
+    u.lang = "en-GB"; u.rate = 0.78; u.onerror = error; u.onstart = onPlay ?? null;
     status("");
     speechSynthesis.speak(u);
   }
 
   function catalog() {
-    const list = words(), {wrong=[],last} = stats();
+    const list = words(), selection = picked(), {wrong=[],last} = stats();
     root.innerHTML = `<div class="panel tb-catalog">
       <div class="tb-picker"><label>册别<select data-tb-picker="book">${books.map((b,i)=>`<option value="${i}" ${i===book?"selected":""}>${esc(b.label)}</option>`).join("")}</select></label>
       <label>单元<select data-tb-picker="unit">${books[book].units.map((u,i)=>`<option value="${i}" ${i===unit?"selected":""}>Unit ${i+1} · ${esc(u.title)}</option>`).join("")}</select></label></div>
@@ -101,28 +113,85 @@
       </div>
       <p class="muted tb-note">单元测验单独记录成绩和错词，不改原有生词本、积分或复习计划。</p>
       <p class="muted" id="tb-audio-status" role="status"></p>
-      <ol class="tb-words" aria-label="本单元词表">${list.map(w=>`<li><div><strong lang="en">${esc(w.word)}</strong><span>${esc(w.gloss)}</span></div><button type="button" class="button button-ghost" data-tb-hear="${w.id}" aria-label="听 ${esc(w.word)}">听发音</button></li>`).join("")}</ol>
+      <div class="tb-selection" aria-label="自选词听写">
+        <div><strong>自选词听写</strong><small id="tb-picked-count" role="status">已选 ${selection.size} 个</small></div>
+        <div class="tb-selection-actions"><button type="button" class="button button-ghost" data-tb-action="pick-all" ${selection.size===list.length?"disabled":""}>全选</button>
+          <button type="button" class="button button-ghost" data-tb-action="pick-clear" ${selection.size?"":"disabled"}>清空</button>
+          <button type="button" class="button button-primary" data-tb-action="picked-start" ${selection.size?"":"disabled"}>听写所选</button></div>
+      </div>
+      <ol class="tb-words" aria-label="本单元词表">${list.map(w=>`<li><label class="tb-word-leading"><input type="checkbox" data-tb-pick="${w.id}" aria-label="选中 ${esc(w.word)} 参加听写" ${selection.has(w.id)?"checked":""}><div><strong lang="en">${esc(w.word)}</strong><span>${esc(w.gloss)}</span></div></label><div class="tb-word-actions"><button type="button" class="button button-ghost" data-tb-card="${w.id}" aria-label="${esc(w.word)} 拼读卡">拼读卡</button><button type="button" class="button button-ghost" data-tb-hear="${w.id}" aria-label="听 ${esc(w.word)}"><span aria-hidden="true">▷</span><span class="tb-hear-text"> 听</span></button></div></li>`).join("")}</ol>
+      <dialog id="tb-card" class="tb-card" aria-labelledby="tb-card-title"></dialog>
       <p class="muted tb-note">参考：${esc(books[book].source)}。中文为练习提示，发音为合成语音，非教材录音。</p>
     </div>`;
   }
 
-  function start(mode, pool, useLimit) {
+  function phonicsWord(value) {
+    phonicsRows ||= new Map(window.SHANGHAI_VOCAB.words.filter(w=>w.segments?.length)
+      .map(w=>[canon(w.word),w]));
+    const alias = canon(value)==="recognise" ? "recognize" : canon(value);
+    const hit = phonicsRows.get(alias);
+    if (!hit) return null;
+    const segments = hit.segments.map(([letters,kind,sound])=>[
+      alias==="recognize" && canon(value)==="recognise" ? letters.replace("z","s") : letters, kind, sound
+    ]);
+    const split = DATA.phonicsSpellings[hit.id] ? guideFor(hit).syllables.map(guideText)
+      .map(x=>alias==="recognize" && canon(value)==="recognise"?x.replace("z","s"):x) : [value];
+    return {segments,split,ipa:hit.phonetic};
+  }
+  function phonicsGroups(word) {
+    const exact=phonicsWord(word);
+    if (exact) return [exact];
+    const compounds={everyone:["every","one"],someone:["some","one"],anyone:["any","one"]};
+    return (compounds[canon(word)] || pronounce(word).split(/\s+/)).map(part=>{
+      const entry=phonicsWord(part);
+      // Phrase components are shown in their reference form, not as connected-speech IPA.
+      return entry || {split:[part],segments:[],ipa:""};
+    });
+  }
+  function showCard(word, trigger) {
+    stopAudio();
+    const dlg=root.querySelector("#tb-card");
+    if (!dlg || !word) return;
+    const groups=phonicsGroups(word.word);
+    const isCompound=["everyone","someone","anyone"].includes(canon(word.word));
+    const isPhrase=groups.length>1 && !isCompound;
+    const label=isPhrase?"词组跟读":isCompound?"复合词拆读":"自然拼读";
+    const tile=([letters,kind,sound])=>`<span class="tb-phonics-tile" data-kind="${esc(kind)}">
+      <b lang="en">${esc(letters)}</b><span>${sound?`/${esc(sound)}/`:"不发音"}</span></span>`;
+    dlg.innerHTML=`<div class="tb-card-top"><span class="section-kicker">${label} · UNIT ${unit+1}</span><button type="button" class="button button-ghost" data-tb-action="close-card" aria-label="关闭拼读卡">关闭</button></div>
+      <h2 id="tb-card-title" class="tb-card-word" lang="en">${esc(word.word)}</h2><p class="tb-card-gloss">${esc(word.gloss)}</p>
+      <div class="tb-phonics-groups">${groups.map(g=>`<section class="tb-phonics-group">
+        <p class="tb-phonics-split"><span lang="en">${g.split.map(esc).join('<span class="tb-split-dot" aria-hidden="true"> · </span>')}</span>${g.ipa?`<small>/${esc(g.ipa)}/</small>`:""}</p>
+        ${g.segments.length?`<div class="tb-phonics-tiles" aria-label="字母和对应音素">${g.segments.map(tile).join("")}</div>`:""}
+      </section>`).join("")}</div>
+      <p class="tb-card-tip">${isPhrase?"先看每个词的发音线索，再听整个词组。":isCompound?"先读两个组成部分，再把它们连起来。":"看字母组合和下面的音素，再听一遍整词。"} 发音为合成语音。</p>
+      <button class="button button-primary" type="button" data-tb-card-play="${word.id}">${isPhrase?"听整个词组":"听整词"}</button>
+      <p class="muted" data-tb-card-status role="status"></p>`;
+    openCard=dlg;
+    dlg.addEventListener("close",()=>{
+      if (openCard===dlg) { stopAudio(); openCard=null; }
+      if (trigger.isConnected && root.closest(".view").classList.contains("active")) trigger.focus({preventScroll:true});
+    },{once:true});
+    dlg.showModal();
+  }
+
+  function start(mode, pool, useLimit, source = "") {
     if (!modes[mode] || !pool.length) return;
     stopAudio();
     const items = shuffle(pool);
     if (useLimit && saved.count !== "all") items.splice(Number(saved.count) || 10);
-    session = {mode,items,index:0,answers:[],result:null};
+    session = {mode,items,index:0,answers:[],result:null,source};
     question(true);
   }
 
   function question(focus) {
-    const {mode,items,index,result} = session;
+    const {mode,items,index,result,source} = session;
     const w = items[index];
     const textEntry = mode !== "meaning";
     const options = result?.options || (textEntry ? [] : shuffle([w.gloss,...shuffle([...new Set(words().filter(x=>canon(x.word)!==canon(w.word) && x.gloss!==w.gloss).map(x=>x.gloss))]).slice(0,3)]));
     session.options = options;
     root.innerHTML = `<section class="panel tb-quiz">
-      <div class="tb-quiz-head"><span class="section-kicker">UNIT ${unit+1} · ${modes[mode]}</span><button type="button" data-tb-action="exit" class="button button-ghost">回词表</button></div>
+      <div class="tb-quiz-head"><span class="section-kicker">UNIT ${unit+1} · ${source ? source+" · " : ""}${modes[mode]}</span><button type="button" data-tb-action="exit" class="button button-ghost">回词表</button></div>
       <progress value="${index+(result?1:0)}" max="${items.length}" aria-label="测验进度"></progress>
       <p class="muted">第 ${index+1} / ${items.length} 题</p>
       <h2 id="tb-prompt" tabindex="-1">${mode==="dictation"?"听发音，写出英文":mode==="spelling"?esc(w.gloss):`<span lang="en">${esc(w.word)}</span>`}</h2>
@@ -169,6 +238,12 @@
 
   root.addEventListener("change",e=>{
     const input=e.target;
+    if (input.dataset.tbPick!==undefined) {
+      const ids=picked(), id=Number(input.dataset.tbPick);
+      input.checked ? ids.add(id) : ids.delete(id);
+      savePicked(ids);
+      return;
+    }
     if (input.id==="tb-count") { saved.count=input.value; store(); return; }
     if (!input.dataset.tbPicker) return;
     stopAudio();
@@ -178,9 +253,30 @@
     root.querySelector(`[data-tb-picker="${input.dataset.tbPicker}"]`).focus();
   });
   root.addEventListener("click",e=>{
+    if (e.target===openCard) {
+      const rect=openCard.getBoundingClientRect();
+      if (e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom) openCard.close();
+      return;
+    }
     const b=e.target.closest("button");
     if (!b) return;
     const d=b.dataset;
+    if (d.tbCard!==undefined) showCard(words()[Number(d.tbCard)],b);
+    if (d.tbAction==="close-card") openCard?.close();
+    if (d.tbCardPlay!==undefined) {
+      const dialogue=openCard;
+      play(words()[Number(d.tbCardPlay)],dialogue.querySelector("[data-tb-card-status]"),()=>{
+        const pulse=dialogue.querySelector(".tb-card-word");
+        if (pulse) { pulse.classList.remove("tb-speaking"); void pulse.offsetWidth; pulse.classList.add("tb-speaking"); }
+      });
+    }
+    if (d.tbAction==="pick-all") savePicked(new Set(words().map(w=>w.id)));
+    if (d.tbAction==="pick-clear") savePicked(new Set());
+    if (d.tbAction==="picked-start") {
+      const ids=picked();
+      start("dictation",words().filter(w=>ids.has(w.id)),false,"自选");
+      root.scrollIntoView({block:"start"});
+    }
     if (d.tbHear!==undefined) play(words()[Number(d.tbHear)]);
     if (d.tbStart) start(d.tbStart,words(),true);
     if (d.tbOption!==undefined && session && !session.result) answer(session.options[Number(d.tbOption)]);
@@ -203,5 +299,5 @@
     if (input?.value.trim()) answer(input.value.trim());
   });
 
-  window.SHANGHAI_TEXTBOOK = {stopAudio,show() { if (!initialized) { catalog(); initialized=true; } }};
+  window.SHANGHAI_TEXTBOOK = {stopAudio,leave() { if (openCard?.open) openCard.close(); stopAudio(); },show() { if (!initialized) { catalog(); initialized=true; } }};
 })();

@@ -41,3 +41,41 @@
   .tb-picker label:first-child { max-width:145px; }
   .tb-picker label:last-child { min-width:0; }
 }
+.tb-selection { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#edf5ee; border:1px solid #d5e5da; border-radius:12px; padding:9px 12px; position:sticky; top:10px; z-index:2; box-shadow:0 3px 6px #213a2c13; }
+.tb-selection small { font-size:.8rem; color:#426456; margin-left:.7rem; }
+.tb-selection-actions,.tb-word-actions,.tb-word-leading { display:flex; gap:6px; align-items:center; }
+.tb-selection-actions .button,.tb-word-actions .button { padding-inline:10px; }
+.tb-word-leading { min-width:0; gap:9px; }
+.tb-word-leading input { appearance:auto; accent-color:#266345; width:19px; height:19px; margin:0; flex:none; }
+.tb-words li:has([data-tb-pick]:checked) { border-color:#70a584; background:#f0f8f1; }
+.tb-words .tb-word-actions span { color:inherit; font-size:inherit; }
+.tb-card { margin:auto; padding:clamp(18px,4vw,30px); width:min(680px,calc(100% - 30px)); max-width:none; max-height:calc(100dvh - 30px); border:1px solid #cbdad0; border-radius:19px; background:#fbfdf9; color:#18392c; box-shadow:0 24px 65px #17382f57; overflow:auto; }
+.tb-card::backdrop { background:#122d27a1; }
+body:has(.tb-card[open]) { overflow:hidden; }
+.tb-card-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.tb-card-word { margin:7px 0 4px; font-size:clamp(1.65rem,6vw,2.75rem); overflow-wrap:anywhere; }
+.tb-card-gloss { color:#52695d; margin:0 0 16px; }
+.tb-phonics-groups { display:grid; gap:8px; }
+.tb-phonics-group { background:#edf5ee; border-radius:12px; padding:11px 12px; min-width:0; }
+.tb-phonics-split { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 15px; margin:0; font-size:1.15rem; font-weight:700; overflow-wrap:anywhere; }
+.tb-phonics-split small { color:#42695b; font-size:.83rem; font-weight:500; }
+.tb-split-dot { color:#678a7c; }
+.tb-phonics-tiles { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.tb-phonics-tile { display:grid; text-align:center; min-width:32px; padding:4px 6px; background:#fff; border:1px solid #cdddd4; border-radius:7px; }
+.tb-phonics-tile span { font-size:.73rem; }
+.tb-phonics-tile[data-kind=v],.tb-phonics-tile[data-kind=t],.tb-phonics-tile[data-kind=l] { background:#fff1ce; color:#654b10; border-color:#dfce91; }
+.tb-phonics-tile[data-kind=s] { background:#edf0ee; color:#49564d; text-decoration:none; }
+.tb-phonics-tile[data-kind=s] b { text-decoration:line-through; }
+.tb-card-tip { font-size:.84rem; color:#496459; margin:14px 0; }
+.tb-card [role=status]:empty { display:none; }
+.tb-card-word.tb-speaking { animation:tb-pulse 1s ease-out; }
+@keyframes tb-pulse { 35% { color:#378356; } }
+@media(prefers-reduced-motion:reduce) { .tb-card-word.tb-speaking { animation:none; } }
+@media(max-width:950px) { .tb-selection { top:57px; } }
+@media(max-width:480px) {
+  .tb-selection { top:55px; }
+  .tb-word-actions .button { padding-inline:7px; }
+  .tb-hear-text { display:none; }
+}
+.tb-word-leading { cursor:pointer; min-height:40px; flex:1; }
+#textbook-content { scroll-margin-top:68px; }
