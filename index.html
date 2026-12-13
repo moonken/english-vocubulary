@@ -7,7 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="沪上词境：基于 2027 上海初中英语考纲词汇手册的自然拼读背单词网站。">
   <title>沪上词境 · 上海中考词汇</title>
-  <link rel="stylesheet" href="styles.css?v=20261213-1">
+  <link rel="stylesheet" href="styles.css?v=20261213-2">
+  <link rel="stylesheet" href="harbor.css?v=20261213-2">
 </head>
 <body>
   <!-- 全局加载遮罩：初始化与本地数据写入时显示。 -->
@@ -58,7 +59,7 @@
             <p>跟着考纲章节稳步前进，用自然拼读记住发音，<br class="desktop-only">在真实例句里理解词义。</p>
             <div class="hero-actions">
               <button id="hero-start" class="button button-lime">开始今日学习 <span>→</span></button>
-              <button class="button hero-secondary" data-nav="plan">查看学习计划</button>
+              <button class="button hero-secondary" id="harbor-launch" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM5 13l7-10v10zm10-8 4 8h-4z"/></svg>沪上夜航 · 拼词挑战</button>
             </div>
           </div>
           <div class="hero-word" aria-hidden="true">
@@ -274,6 +275,48 @@
     </div>
   </div>
 
+  <dialog id="harbor" aria-labelledby="harbor-title">
+    <div class="ferry-shell">
+      <header class="ferry-head">
+        <div class="ferry-brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/><path d="M7 23q3-3 7 0t7 0t7 0M10 19h16l-3 3M12 17l6-10v10zm9-6 4 6h-4z"/></svg>
+          <div><h1 id="harbor-title">沪上夜航</h1><small>SHANGHAI NIGHT FERRY</small></div>
+        </div>
+        <div class="ferry-tools">
+          <span class="ferry-score"><span aria-hidden="true">✦</span> <b id="harbor-score">0</b> 分</span>
+          <button id="harbor-sound" aria-label="音效" aria-pressed="false" title="音效"></button>
+          <button id="harbor-close" aria-label="返回学习总览" title="返回学习总览"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        </div>
+      </header>
+      <div class="ferry-scene" id="harbor-art" aria-hidden="true"></div>
+      <div class="ferry-line">
+        <div><span id="harbor-level">拼词航线</span> <b id="harbor-count">0 / 5</b></div>
+        <div id="harbor-dots" aria-hidden="true"></div>
+        <span id="harbor-port"></span>
+      </div>
+      <div id="harbor-run">
+        <section id="harbor-board" tabindex="-1" aria-labelledby="harbor-clue">
+          <div class="ferry-prompt"><span id="harbor-kind"></span><span id="harbor-pos"></span></div>
+          <h2 id="harbor-clue"></h2>
+          <div id="harbor-slots" class="ferry-letters" aria-label="已拼字母"></div>
+          <div id="harbor-tray" class="ferry-letters" aria-label="备选字母"></div>
+          <p id="harbor-example" lang="en" hidden></p>
+          <p id="harbor-message" role="status"></p>
+          <div class="ferry-actions">
+            <button id="harbor-hint" title="用提示后按重试计分"></button>
+            <button id="harbor-undo"></button>
+            <button id="harbor-check" class="ferry-primary"></button>
+          </div>
+        </section>
+      </div>
+      <section id="harbor-finish" hidden>
+        <h2>满载归航</h2><p id="harbor-summary"></p>
+        <ul id="harbor-list"></ul>
+        <div class="ferry-actions"><button id="harbor-retry"></button><button id="harbor-new">再航一轮</button><button class="ferry-primary" id="harbor-hard">进阶挑战 ↗</button></div>
+      </section>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
 
   <script src="data-extension.js?v=20261130-16"></script>
@@ -283,6 +326,8 @@
   <script src="assets/word-phonics/timings.js?v=20261201-12"></script>
   <script src="data-appendix.js?v=20261201-14"></script>
   <script src="appendix.js?v=20261201-14"></script>
-  <script src="app.js?v=20261213-1"></script>
+  <script src="app.js?v=20261213-2"></script>
+  <script src="harbor-art.js?v=20261213-2"></script>
+  <script src="harbor.js?v=20261213-2"></script>
 </body>
 </html>
