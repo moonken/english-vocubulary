@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#173f35">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="沪上词境：基于 2027 上海初中英语考纲词汇手册的自然拼读背单词网站。">
+  <title>沪上词境 · 上海中考词汇</title>
+  <link rel="stylesheet" href="styles.css?v=20261213-1">
+</head>
+<body>
+  <!-- 全局加载遮罩：初始化与本地数据写入时显示。 -->
+  <div id="loading-mask" class="loading-mask" aria-live="polite">
+    <div class="loading-mark">沪</div>
+    <p>正在整理今天的单词…</p>
+  </div>
+
+  <div class="app-shell">
+    <!-- 桌面侧边栏：品牌、主导航与词源说明。 -->
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" data-nav="dashboard" aria-label="返回学习总览">
+        <span class="brand-mark">沪</span>
+        <span><strong>沪上词境</strong><small>WORDS IN CONTEXT</small></span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-item active" data-nav="dashboard"><span class="nav-icon">⌂</span>学习总览</button>
+        <button class="nav-item" data-nav="plan"><span class="nav-icon">◷</span>我的计划</button>
+        <button class="nav-item" data-nav="wordbook"><span class="nav-icon">▤</span>生词本<span id="nav-wordbook-count" class="nav-count">0</span></button>
+        <button class="nav-item" data-nav="appendix" aria-label="附录专题"><span class="nav-icon" aria-hidden="true">▥</span><span>附录<span class="appendix-nav-suffix">专题</span></span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="source-card">
+        <span class="source-label">词库来源</span>
+        <strong>2027 上海市初中英语<br>考纲词汇用法手册</strong>
+        <p>正文四单元<br><span id="source-word-count">2940</span> 个学习词条</p>
+        <span class="source-status"><i></i>已按原书章节整理</span>
+      </div>
+      <div class="sidebar-footer">本地保存 · 无需登录</div>
+    </aside>
+
+    <main class="main-content">
+      <!-- 顶栏：当前位置、日期与计划入口。 -->
+      <header class="topbar">
+        <div class="breadcrumb"><span>词汇学习</span><b>/</b><strong id="page-title">学习总览</strong></div>
+        <div class="topbar-actions">
+          <span id="today-label" class="today-label"></span>
+          <button class="button button-ghost" data-nav="plan">调整计划</button>
+        </div>
+      </header>
+
+      <!-- 学习总览。 -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">2027 SHANGHAI · ENGLISH VOCABULARY</span>
+            <h1>把每一个单词，<br>读成自己的。</h1>
+            <p>跟着考纲章节稳步前进，用自然拼读记住发音，<br class="desktop-only">在真实例句里理解词义。</p>
+            <div class="hero-actions">
+              <button id="hero-start" class="button button-lime">开始今日学习 <span>→</span></button>
+              <button class="button hero-secondary" data-nav="plan">查看学习计划</button>
+            </div>
+          </div>
+          <div class="hero-word" aria-hidden="true">
+            <span class="hero-word-label">自然拼读示例</span>
+            <div class="hero-segments"><span>au</span><span>tumn</span></div>
+            <div class="hero-word-bottom"><strong>autumn</strong><span>/ˈɔːtəm/</span><em>n. 秋天</em></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><span>词库总量</span><strong id="stat-total">2940</strong><small>按原书保留单词与词组</small></article>
+          <article class="stat-card"><span>自评认识</span><strong id="stat-known">0</strong><small>用本轮检查验证记忆</small></article>
+          <article class="stat-card"><span>待复习</span><strong id="stat-due">0</strong><small>根据记忆曲线安排</small></article>
+          <article class="stat-card"><span>生词本</span><strong id="stat-wordbook">0</strong><small>把难词留在手边</small></article>
+        </div>
+
+        <details class="reward-panel">
+          <summary><strong>累计积分 <b id="reward-total">0</b></strong><span id="reward-today"></span><span class="reward-help">计分规则</span></summary>
+          <p>检查时每个词首次答对得 2 分，答错后改对得 1 分。计划里的到期复习词答对再加 1 分。</p>
+          <p>每个词每天只计分一次，按真实日期计算。自评和切换模拟日不加分，答错或休息不扣分。</p>
+        </details>
+
+        <section class="content-section">
+          <div class="section-heading chapter-heading">
+            <div><span class="section-kicker">CHAPTERS</span><h2>按章节，循序渐进</h2></div>
+            <select id="chapter-track" aria-label="选择词库单元">
+              <option value="u1">第一单元 · 考纲单词</option>
+              <option value="u1p">第一单元 · 考纲词组</option>
+              <option value="u2">第二单元 · 课标三级词汇</option>
+              <option value="u3">第三单元 · 上海教学要求</option>
+              <option value="u4">第四单元 · 沪教版新教材</option>
+            </select>
+          </div>
+          <div id="chapter-grid" class="chapter-grid"></div>
+          <button type="button" id="chapter-expand" class="button button-ghost chapter-expand" aria-expanded="false" aria-controls="chapter-grid" hidden></button>
+        </section>
+
+        <section class="content-section dashboard-lower">
+          <div class="today-panel panel">
+            <div class="panel-heading"><div><span class="section-kicker">TODAY</span><h2 id="today-heading">今天的词单</h2></div><div class="today-meta"><span id="today-count" class="soft-badge">0 词</span><span id="today-date-chip" class="date-chip"></span></div></div>
+            <div id="today-word-list" class="today-word-list"></div>
+            <button id="today-start" class="text-button">进入今日学习 <span>→</span></button>
+          </div>
+          <div class="phonics-panel">
+            <span class="section-kicker">PHONICS FIRST</span>
+            <h2>从后往前切，从前往后读。</h2>
+            <p>四个正文单元已全部校对：单词看拼读动画、听整词，词组听整组朗读，再用例句练习。</p>
+            <div class="phonics-demo" aria-label="apple 切成 ap 和 ple">
+              <span class="demo-seg">ap</span><span class="demo-seam" aria-hidden="true"></span><span class="demo-seg">ple</span>
+            </div>
+            <a class="text-button" href="https://easyeng.club/pronunciation-phonics.html" target="_blank" rel="noopener">查看切分口诀</a>
+          </div>
+        </section>
+      </section>
+
+      <!-- 学习计划。 -->
+      <section id="view-plan" class="view">
+        <div class="page-heading"><span class="section-kicker">STUDY PLAN</span><h1>我的学习计划</h1><p>计划只保存在当前浏览器。每完成一轮，会按一天的计划推进到下一个模拟日。</p></div>
+        <div class="plan-layout">
+          <form id="plan-form" class="panel plan-form">
+            <div class="panel-heading"><h2>每日目标</h2><span class="soft-badge">可随时调整</span></div>
+            <label class="field"><span>每天新词</span><select id="plan-daily-new" name="dailyNew"><option value="5">5 个 · 轻松</option><option value="10">10 个 · 推荐</option><option value="15">15 个 · 进阶</option><option value="20">20 个 · 挑战</option></select><small>每完成一轮，就推进一个模拟日；到期复习词会按曲线混入下一轮。</small></label>
+            <label class="field"><span>每日复习上限</span><select id="plan-daily-review" name="dailyReview"><option value="10">10 个</option><option value="20">20 个 · 推荐</option><option value="30">30 个</option><option value="50">50 个</option></select></label>
+            <label class="field"><span>开始日期</span><input id="plan-start-date" name="startDate" type="date" required></label>
+            <fieldset class="weekday-field"><legend>学习日</legend><div id="weekday-options" class="weekday-options"></div></fieldset>
+            <label class="field"><span>提醒时间</span><input id="plan-reminder" name="reminder" type="time" value="19:00"><small>仅作为计划提示，不发送系统通知。</small></label>
+            <button class="button button-primary button-full" type="submit">保存计划</button>
+          </form>
+          <div class="plan-insights">
+            <article class="panel progress-panel">
+              <div class="panel-heading"><div><span class="section-kicker">THIS WEEK</span><h2>本周学习节奏</h2></div><strong id="week-total">0 <small>词次</small></strong></div>
+              <div id="week-chart" class="week-chart"></div>
+              <p class="muted">完成一次“认识”或“不认识”的判断，就会计入一次学习。</p>
+            </article>
+            <article class="panel rule-panel">
+              <span class="section-kicker">MEMORY RHYTHM</span><h2>在快忘记时再见一面</h2>
+              <div class="review-steps"><span>当天</span><i>→</i><span>1 天</span><i>→</i><span>3 天</span><i>→</i><span>7 天</span><i>→</i><span>15 天</span></div>
+              <p>认识的词逐步拉长复习间隔；不认识的词会在第二天重新出现。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 生词本。 -->
+      <section id="view-wordbook" class="view">
+        <div class="page-heading heading-with-action"><div><span class="section-kicker">WORD BOOK</span><h1>我的生词本</h1><p>收藏难词，集中练习。移除生词不会影响学习进度。</p></div><button id="practice-wordbook" class="button button-primary">练习生词</button></div>
+        <div class="wordbook-toolbar panel">
+          <label class="search-box"><span>⌕</span><input id="wordbook-search" type="search" placeholder="搜索单词或中文释义"></label>
+          <select id="wordbook-filter" aria-label="筛选掌握状态"><option value="all">全部状态</option><option value="learning">学习中</option><option value="known">已掌握</option><option value="new">未学习</option></select>
+          <span id="wordbook-result-count" class="muted"></span>
+        </div>
+        <div id="wordbook-list" class="wordbook-grid"></div>
+      </section>
+
+      <!-- 原书附录：查阅与专项练习，不进入正文学习计划。 -->
+      <section id="view-appendix" class="view" aria-labelledby="appendix-title">
+        <header class="appendix-intro">
+          <div><h1 id="appendix-title">附录专题</h1><p>查词形、辨用法，再做几道专项练习。</p></div>
+          <span class="appendix-bookmark">原书附录 · 八个主题</span>
+        </header>
+        <div class="appendix-layout">
+          <nav class="appendix-index" aria-label="附录目录"><h2>目录</h2><div id="appendix-topics"></div></nav>
+          <div class="appendix-content">
+            <label class="appendix-jump-label">选择主题<select id="appendix-jump"></select></label>
+            <section id="appendix-reference" class="appendix-reference" aria-labelledby="appendix-heading">
+              <header class="appendix-topic-head">
+                <div><span id="appendix-pages" class="appendix-pages"></span><h2 id="appendix-heading" tabindex="-1"></h2><p id="appendix-description"></p></div>
+                <button id="appendix-start" type="button" class="button button-primary" data-appendix-action="start">开始专项练习</button>
+              </header>
+              <div id="appendix-teacher-note" class="appendix-teacher-note"></div>
+              <div class="appendix-toolbar">
+                <input id="appendix-search" type="search" aria-label="搜索当前主题" placeholder="搜索当前主题">
+                <select id="appendix-verb-group" aria-label="动词分组"></select>
+                <span id="appendix-count" role="status" aria-live="polite"></span>
+              </div>
+              <p id="appendix-note" class="appendix-source-note" hidden></p>
+              <div id="appendix-tables"></div>
+            </section>
+            <section id="appendix-practice" class="appendix-practice" aria-label="附录专项练习" hidden></section>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学习卡片。 -->
+      <section id="view-study" class="view study-view">
+        <header class="study-header">
+          <button id="study-back" class="button button-ghost" type="button">← 返回</button>
+          <div class="study-round">
+            <div class="study-title"><strong id="study-source">A 篇</strong><span id="study-counter">1 / 10</span></div>
+            <div id="study-round-progress" class="study-progress" role="progressbar" aria-label="本轮词卡位置" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"><i id="study-progress-bar"></i></div>
+          </div>
+          <button id="study-wordbook-toggle" class="button button-ghost" type="button">＋ 生词本</button>
+        </header>
+        <div class="study-layout">
+          <article class="flashcard" id="flashcard">
+            <div class="study-card-layout">
+              <section class="study-main panel" aria-label="单词与拼读">
+                <div class="card-topline"><span id="card-number" class="card-number">第 1 词</span><span id="card-stars" class="card-stars"></span></div>
+                <div class="phonics-studio" aria-label="自然拼读">
+                  <div class="phonics-keys" aria-label="拼读颜色图例">
+                    <span data-key="v">元音</span><span data-key="c">辅音</span><span data-key="silent">不发音</span>
+                  </div>
+                  <div id="phonics-board" class="phonics-board" role="group"></div>
+                  <div class="phonics-cue">
+                    <div class="phonics-status">
+                      <p id="phonics-phase" class="phonics-phase"></p>
+                      <p id="phonics-caption" class="phonics-caption" aria-live="polite"></p>
+                    </div>
+                    <div class="phonics-controls">
+                      <button id="play-word" class="button button-primary" type="button">听整词</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="card-answer" class="card-answer">
+                  <div class="meaning-line"><span id="card-pos" class="pos"></span><strong id="card-meaning"></strong></div>
+                </div>
+                <div id="grade-controls" class="card-actions" role="group" aria-label="标记这个词的掌握情况">
+                  <button id="grade-unknown" class="grade-button unknown" type="button"><strong>还不熟</strong><span>早点复习</span></button>
+                  <button id="grade-known" class="grade-button known" type="button"><strong>认识了</strong><span>晚些复习</span></button>
+                </div>
+              </section>
+              <aside class="study-rail" aria-labelledby="study-rail-title">
+                <h2 class="study-rail-title" id="study-rail-title">用法笔记</h2>
+                <details class="study-widget widget-example" open>
+                  <summary><strong>例句</strong></summary>
+                  <div class="widget-content">
+                    <div class="example-box">
+                      <p id="card-example" lang="en"></p><span id="card-example-zh"></span>
+                      <button id="study-hear-example" type="button" class="button button-ghost sentence-button" aria-pressed="false">听例句</button>
+                    </div>
+                  </div>
+                </details>
+                <div id="card-extra" class="card-extra"></div>
+                <details class="study-widget widget-session" open>
+                  <summary><strong>本轮词单</strong><span id="session-remaining" class="widget-count">10 词</span></summary>
+                  <div class="widget-content"><div id="session-list" class="session-list"></div></div>
+                </details>
+              </aside>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 学习完成总结。 -->
+  <div id="complete-modal" class="modal" aria-hidden="true">
+    <div class="modal-card complete-card">
+      <div class="complete-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path pathLength="1" d="M7 16l6 6 12-12"/></svg></div>
+      <span class="section-kicker">SESSION COMPLETE</span>
+      <h2>今天又向前一步。</h2>
+      <p id="complete-summary">本轮学习完成。</p>
+      <div id="complete-stats" class="complete-stats"></div>
+      <p class="complete-hint">每词一题。首次答对 +2 分，改对 +1 分，到期复习答对额外 +1 分。每词每天只计一次。</p>
+      <div class="complete-actions"><button id="complete-check" class="button button-primary complete-check">检查本轮</button><button id="complete-next" class="button button-ghost complete-next">继续下一轮</button><button id="complete-again" class="button button-ghost">再练一遍</button><button id="complete-home" class="button button-ghost">返回学习总览</button></div>
+    </div>
+  </div>
+
+  <!-- 词条详情抽屉。 -->
+  <div id="detail-modal" class="modal" aria-hidden="true">
+    <div class="modal-card detail-card">
+      <button id="detail-close" class="modal-close" aria-label="关闭详情">×</button>
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- 本轮检查：听写、双向选择与例句填空。 -->
+  <div id="quiz-modal" class="modal" aria-hidden="true">
+    <div class="modal-card quiz-card">
+      <button id="quiz-close" class="modal-close" aria-label="退出检查">×</button>
+      <div class="quiz-head"><div><span class="section-kicker">ROUND CHECK</span><h2>检查这一轮</h2></div></div>
+      <div id="quiz-body" class="quiz-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="data-extension.js?v=20261130-16"></script>
+  <script src="data-reviewed.js?v=20261201-12"></script>
+  <script src="data-teacher-notes.js?v=20261201-14"></script>
+  <script src="data.js?v=20261201-14"></script>
+  <script src="assets/word-phonics/timings.js?v=20261201-12"></script>
+  <script src="data-appendix.js?v=20261201-14"></script>
+  <script src="appendix.js?v=20261201-14"></script>
+  <script src="app.js?v=20261213-1"></script>
+</body>
+</html>
