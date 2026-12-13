@@ -1,0 +1,130 @@
+/* 沪上夜航。样式只作用于入口和游戏对话框。 */
+.hero-actions {flex-wrap:wrap}
+#harbor-launch { background:#162e4b; color:#fff1c5; border:1px solid #63818d; gap:8px; }
+#harbor-launch svg { width:20px; height:20px; fill:#ffbc66 }
+#harbor-launch:hover { background:#204269 }
+body.harbor-open { overflow:hidden }
+#harbor {
+  --gold:#ffc676; --icy:#a1f2df; --navy:#102341;
+  background:radial-gradient(ellipse at 50% 30%,#193658,#081629 75%);
+  width:100%; height:100%; max-width:none; max-height:none; border:0; padding:0;
+  margin:0; color:#f4f9ff; overflow:auto; overscroll-behavior:contain;
+  font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+#harbor[open] {display:flex}
+#harbor::backdrop {background:#081629}
+#harbor [hidden] {display:none!important}
+#harbor button {
+  color:inherit; border:none; padding:0; display:inline-flex; align-items:center; justify-content:center;
+  touch-action:manipulation; transition:color .2s,background .2s,transform .18s,box-shadow .18s;
+}
+#harbor button:focus-visible {outline:3px solid #8ae9ff; outline-offset:3px}
+#harbor button:not(:disabled):active {transform:translateY(3px);box-shadow:none}
+#harbor button svg, .ferry-brand svg {width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ferry-shell {
+  margin:auto; width:min(100%,940px,114vh); background:var(--navy); border:1px solid #2f4964;
+  border-radius:28px; overflow:hidden; box-shadow:0 32px 120px #03091399; flex-shrink:0;
+}
+.ferry-head,.ferry-brand,.ferry-tools,.ferry-line,.ferry-actions,.ferry-prompt,.ferry-letters,.ferry-score { display:flex;align-items:center }
+.ferry-head {justify-content:space-between; padding:16px 26px; background:#102341}
+.ferry-brand {gap:12px}
+.ferry-brand svg {width:40px;height:40px;color:var(--gold);stroke-width:1.45}
+#harbor-title {font-size:21px;letter-spacing:4px;line-height:1.2;font-weight:750}
+.ferry-brand small {display:block;color:#9fb8d4;font:600 8px/1.4 Arial,sans-serif;letter-spacing:1.8px;margin-top:4px}
+.ferry-tools {gap:10px}
+#harbor .ferry-tools button {background:#213757;width:40px;height:40px;border-radius:50%;color:#cee1f4}
+#harbor .ferry-tools button[aria-pressed=true] {color:var(--icy);background:#205057}
+.ferry-score {color:var(--gold);gap:6px;margin-right:12px;font-size:13px}
+.ferry-score span {font-size:22px}
+.ferry-score b {font:750 22px/1 system-ui}
+.ferry-scene {width:100%;aspect-ratio:1000/280;overflow:hidden}
+.ferry-line {justify-content:space-between; background:#112943;color:#cadbef;padding:13px 30px;font-size:13px;border-bottom:1px solid #28405f}
+.ferry-line>div:first-child,.ferry-line>span {flex:1}
+#harbor-port {text-align:right;color:var(--icy)}
+#harbor-count {font:700 14px system-ui;color:white;margin-left:6px;font-variant-numeric:tabular-nums}
+#harbor-dots {display:flex;justify-content:center;gap:7px}
+#harbor-dots i {width:clamp(13px,4.2vw,45px);height:5px;background:#344f6a;border-radius:9px;transition:background .6s}
+#harbor-dots i.here {background:#7291b8}
+#harbor-dots i.lit {background:var(--gold);box-shadow:0 0 14px #ffc67650}
+#harbor-board,#harbor-finish {text-align:center;padding:clamp(16px,2.6vh,30px) 24px clamp(22px,3.5vh,36px);outline:none}
+.ferry-prompt {gap:10px;justify-content:center;color:#9fbad7;font-size:13px;letter-spacing:1px}
+#harbor-pos {font:italic 16px Georgia,serif;letter-spacing:0;color:var(--gold)}
+#harbor-clue,#harbor-finish h2 {font-size:clamp(25px,3.7vh,36px);letter-spacing:1px;margin:6px 0 19px;line-height:1.35}
+#harbor-clue.long {font-size:20px}
+.ferry-letters {--gap:clamp(5px,1vw,11px);gap:var(--gap);justify-content:center;min-width:0}
+#harbor .letter,#harbor .slot {
+  width:min(clamp(46px,7vh,66px),calc((100% - (var(--letters) - 1)*var(--gap))/var(--letters)));
+  height:clamp(48px,7vh,66px);font:700 clamp(25px,4vh,36px)/1.1 system-ui;
+  border-radius:13px;padding-bottom:5px;flex-shrink:0;user-select:none;opacity:1;
+}
+#harbor .slot {background:#1c3454;border:1.5px dashed #496582;color:var(--icy)}
+#harbor .slot.current {border-color:#80d9d0;box-shadow:inset 0 0 18px #60dcd01a}
+#harbor .slot.filled {border:1px solid #7db8c8;background:#264967;color:#fff}
+#harbor .won .slot {background:#194f53;border-color:var(--icy);color:var(--icy);box-shadow:0 3px 20px #55ebcf1f}
+#harbor-tray {margin-top:20px}
+#harbor .letter {color:#152849;background:#ffefd1;border:1px solid #fff9dd;box-shadow:0 4px 0 #ca9461,0 9px 18px #020a2033}
+#harbor .letter.taken {color:transparent;background:#122844;border:1px solid #243d60;box-shadow:none}
+#harbor .won #harbor-tray {display:none}
+#harbor-example {max-width:620px;min-height:48px;margin:20px auto 0;color:#dbe9f8;font:italic 18px/1.5 Georgia,serif;overflow-wrap:anywhere}
+#harbor-message {margin:18px 0 15px;font-size:13px;color:#a5bedb;line-height:1.6;min-height:21px}
+#harbor-message.try {color:var(--gold)}
+#harbor-message.success {color:var(--icy);font-weight:600}
+.ferry-actions {justify-content:center;gap:10px;flex-wrap:wrap}
+#harbor .ferry-actions button {gap:7px;min-width:96px;border-radius:14px;background:#213c5d;color:#dbe9fa;font-size:15px;min-height:48px;padding:0 18px;font-weight:600}
+#harbor .ferry-actions .ferry-primary {min-width:182px;background:var(--gold);color:#152748}
+#harbor .ferry-primary:disabled {background:#304a68;color:#adbed2;opacity:1}
+#harbor .won .ferry-actions button:disabled {display:none}
+#harbor .won .ferry-actions .ferry-primary {background:var(--icy)}
+#harbor-finish h2 {color:var(--gold);margin:0 0 5px}
+#harbor-summary {font-size:14px;color:#dbe9fa}
+#harbor-list {list-style:none;padding:0;max-width:500px;margin:14px auto}
+#harbor-list li {display:grid;grid-template-columns:1fr 1.9fr auto;gap:10px;text-align:left;align-items:center;padding:7px 4px;border-bottom:1px solid #2e4968;font-size:14px;color:#c9d6ea}
+#harbor-list b {font-size:17px;color:white}
+#harbor-list small {color:var(--icy)}
+@media(hover:hover) {
+  #harbor .letter:not(:disabled):hover {transform:translateY(-4px);background:#fff9e9}
+  #harbor .ferry-actions button:not(:disabled):hover,#harbor .ferry-tools button:hover {filter:brightness(1.13)}
+}
+@keyframes dock-in {from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  #harbor-board.entering,#harbor-finish:not([hidden]) {animation:dock-in .32s ease-out}
+}
+@media(max-width:680px){
+  .ferry-shell {margin:0 auto;min-height:100%;width:100%;border:none;border-radius:0}
+  .ferry-head {padding:calc(13px + env(safe-area-inset-top)) 15px 13px}
+  .ferry-brand {gap:7px}
+  .ferry-brand svg {width:31px;height:31px}
+  #harbor-title {font-size:18px;letter-spacing:2px}
+  .ferry-brand small {font-size:7px;letter-spacing:.8px}
+  .ferry-tools {gap:7px}
+  #harbor .ferry-tools button {width:37px;height:37px}
+  .ferry-score {gap:3px;margin-right:3px}
+  .ferry-score b {font-size:18px}
+  .ferry-scene {aspect-ratio:2.37}
+  .hn-moon {transform-origin:362px 73px;transform:scaleY(.664)}
+  .ferry-line {padding:13px 14px;font-size:11px}
+  #harbor-count {font-size:12px;margin-left:3px}
+  #harbor-dots {gap:4px}
+  #harbor-board,#harbor-finish {padding:clamp(18px,4vh,42px) 14px calc(20px + env(safe-area-inset-bottom))}
+  #harbor .letter,#harbor .slot {border-radius:10px;font-size:clamp(20px,6vw,30px);height:clamp(45px,7vh,60px)}
+  #harbor .ferry-actions button {min-width:0;padding:0 12px;font-size:14px;gap:4px}
+  #harbor .ferry-actions .ferry-primary {min-width:124px}
+  .ferry-actions {gap:7px}
+  #harbor-message {font-size:12px;margin:24px 0 18px}
+  #harbor-example {font-size:16px}
+  #harbor-list li {font-size:12px}
+  #harbor-list b {font-size:15px}
+  #harbor-tray:has(.letter:nth-child(8)) {display:grid;grid-template-columns:repeat(5,minmax(0,48px))}
+  #harbor #harbor-tray .letter:nth-last-child(n+1) {min-width:0}
+  #harbor #harbor-tray:has(.letter:nth-child(8)) .letter {width:100%;margin-bottom:5px}
+  #harbor .won #harbor-tray:has(.letter:nth-child(8)) {display:none}
+}
+@media(max-height:730px) and (min-width:681px){
+  .ferry-shell {width:min(100%,800px)}
+  .ferry-scene {height:26vh}
+  .ferry-head {padding:9px 24px}
+  #harbor-board {padding:15px 20px}
+}
+@media(prefers-reduced-motion:reduce){
+  #harbor *,#harbor-launch {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

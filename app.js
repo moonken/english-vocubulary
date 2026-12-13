@@ -89,14 +89,14 @@ function readRewards(today = dateKey()) {
   return { date: today, total, words };
 }
 
-function recordQuizReward(id, correct) {
+function recordQuizReward(id, correct, context = { due: session.dueIds.has(id), retry: quiz.retry }) {
   const rewards = readRewards();
   const previous = rewards.words[id];
   if (previous?.points > 0) return { points: 0, label: "今天已计分，继续巩固" };
 
   // 首次作答时锁定复习资格，避免答错后推进模拟日额外获奖。
-  const due = previous?.due ?? session.dueIds.has(id);
-  const retry = Boolean(previous || quiz.retry);
+  const due = previous?.due ?? context.due;
+  const retry = Boolean(previous || context.retry);
   const points = correct ? (retry ? 1 : 2) + Number(due) : 0;
   rewards.words[id] = { points, due, retry };
   rewards.total += points;

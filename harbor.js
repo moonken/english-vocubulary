@@ -1,0 +1,215 @@
+// 沪上夜航：沿用日积分，拼词本身不改动卡片的自评、复习间隔或模拟日。
+(() => {
+  const dialog = document.getElementById("harbor");
+  const $ = selector => dialog.querySelector(selector);
+  const art = $("#harbor-art");
+  const board = $("#harbor-board");
+  const notice = $("#harbor-message");
+  const pool = WORDS.filter(w => /^[a-z]{3,8}$/.test(w.word));
+  const eligible = new Set(pool.map(w => w.id));
+  const ports = ["十六铺","外滩","陆家嘴","北外滩","杨浦大桥","吴淞口"];
+  const opening = ["boat","moon","river","tower","bridge"].map(name=>pool.find(w=>w.word===name));
+  let route, step, item, tiles, picked, solved, assisted, gained, mistakes, bonus, sound=false, audio, advanced=false;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const points = () => $("#harbor-score").textContent = gained;
+  const glyphs = {
+    speaker: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+    mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
+    hint: '<path d="M9 17h6c0-4 4-4 4-9a7 7 0 0 0-14 0c0 5 4 5 4 9ZM10 21h4"/>',
+    erase: '<path d="M2 12l6-8h14v16H8zM11 9l6 6m0-6-6 6"/>',
+    arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+    check: '<path d="m4 12 5 5L20 6"/>'
+  };
+  const icon = k => '<svg viewBox="0 0 24 24" aria-hidden="true">'+glyphs[k]+'</svg>';
+  const say = (s,kind="")=>{notice.className=kind; notice.textContent=s;};
+  function chime(notes) {
+    if (!sound || !audio) return;
+    const t = audio.currentTime;
+    notes.forEach((hz,i)=>{
+      const at=t+i*.085, osc=audio.createOscillator(), gain=audio.createGain();
+      osc.frequency.value=hz; osc.type="sine";
+      gain.gain.setValueAtTime(.0001,at);
+      gain.gain.exponentialRampToValueAtTime(.07,at+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,at+.42);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(at); osc.stop(at+.45);
+    });
+  }
+  function plan() {
+    const due = getTodayTask().due.filter(w=>eligible.has(w.id));
+    const saved = state.wordbook.map(id=>WORD_BY_ID.get(id)).filter(w=>w && eligible.has(w.id));
+    const today = readRewards().words;
+    const first = opening.filter(w=>!today[w.id]);
+    const missed = pool.filter(w=>today[w.id]?.points===0);
+    const choices = [...missed, ...due, ...shuffleItems(saved), ...first, ...shuffleItems(pool)];
+    const unique = [...new Map(choices.map(w=>[w.id,w])).values()];
+    bonus = new Set(due.map(w=>w.id));
+    return [...unique.filter(w=>!today[w.id]?.points),...unique.filter(w=>today[w.id]?.points)].slice(0,5);
+  }
+  function start(words) {
+    route=words||plan(); step=0; gained=0; mistakes=[];
+    points();
+    art.innerHTML=window.harborArt(0,route.length);
+    $("#harbor-run").hidden=false;
+    $("#harbor-finish").hidden=true;
+    $("#harbor-level").textContent=advanced?"进阶航线":"拼词航线";
+    next();
+  }
+  function updatePort() {
+    $("#harbor-count").textContent=step+" / "+route.length;
+    $("#harbor-dots").innerHTML=route.map((_,i)=>'<i class="'+(i<step?'lit':i===step?'here':'')+'"></i>').join("");
+    $("#harbor-port").textContent=step===route.length?"抵达吴淞口":"下一站 · "+ports[step===route.length-1?5:step+1];
+  }
+  function next() {
+    if(step===route.length) return finish();
+    item=route[step]; picked=[]; solved=false; assisted=false;
+    const letters=[...item.word];
+    if(advanced) letters.push(...shuffleItems([..."abcdefghijklmnopqrstuvwxyz"].filter(c=>!letters.includes(c))).slice(0,2));
+    tiles=shuffleItems(letters);
+    if (tiles.join("").startsWith(item.word)) tiles.push(tiles.shift());
+    updatePort();
+    $("#harbor-kind").textContent=bonus.has(item.id)?"到期复习":state.wordbook.includes(item.id)?"生词本":"看词义，拼英文";
+    $("#harbor-clue").textContent=item.meaning.split(/[；;]/)[0].slice(0,60);
+    $("#harbor-clue").classList.toggle("long",$("#harbor-clue").textContent.length>11);
+    $("#harbor-pos").textContent=item.pos;
+    $("#harbor-example").textContent="";
+    $("#harbor-example").hidden=true;
+    board.classList.remove("won","entering");
+    void board.offsetWidth;
+    board.classList.add("entering");
+    $("#harbor-tray").innerHTML=tiles.map((c,i)=>'<button class="letter" data-key="'+i+'" aria-label="字母 '+c+'">'+c+'</button>').join("");
+    $("#harbor-slots").innerHTML=[...item.word].map((c,i)=>'<button class="slot" data-slot="'+i+'"></button>').join("");
+    $("#harbor-tray").style.setProperty("--letters",tiles.length);
+    $("#harbor-slots").style.setProperty("--letters",item.word.length);
+    $("#harbor-hint").disabled=false;
+    say(advanced?"有两个多余字母，看看能不能找出来。":"点选字母或直接打字，拼好后按回车。");
+    paint();
+    board.focus({preventScroll:true});
+  }
+  function paint() {
+    const full=picked.length===item.word.length;
+    dialog.querySelectorAll(".letter").forEach((el,i)=>{
+      el.disabled=solved||picked.includes(i);
+      el.classList.toggle("taken",picked.includes(i));
+    });
+    dialog.querySelectorAll(".slot").forEach((el,i)=>{
+      el.textContent=tiles[picked[i]]||"";
+      el.disabled=solved||i>=picked.length;
+      el.classList.toggle("current",!solved&&i===picked.length);
+      el.classList.toggle("filled",i<picked.length);
+      el.setAttribute("aria-label",i<picked.length?"移除 "+tiles[picked[i]]:"第 "+(i+1)+" 个空格");
+    });
+    $("#harbor-undo").disabled=solved||!picked.length;
+    $("#harbor-hint").disabled=solved||full;
+    $("#harbor-check").disabled=!solved&&!full;
+    $("#harbor-check").innerHTML=solved?(step===route.length?"查看航海日志":"下一站")+icon("arrow"):"确认拼写"+icon("check");
+  }
+  function add(i) {
+    if(solved||picked.length===item.word.length||picked.includes(i)||!tiles[i]) return;
+    const from=$('[data-key="'+i+'"]').getBoundingClientRect();
+    picked.push(i); paint();
+    const el=$('[data-slot="'+(picked.length-1)+'"]'), to=el.getBoundingClientRect();
+    if(!reduced.matches) el.animate([
+      {transform:"translate("+(from.x-to.x)+"px,"+(from.y-to.y)+"px) scale(.78)",opacity:.5},
+      {transform:"translateY(-5px) scale(1.08)",offset:.78},{transform:"none"}
+    ],{duration:300,easing:"cubic-bezier(.22,.8,.28,1)"});
+    chime([330*Math.pow(2,picked.length/12)]);
+  }
+  function remove(i) {
+    if(solved||i<0||i>=picked.length)return;
+    picked.splice(i,1);paint();
+  }
+  function award(correct) {
+    return recordQuizReward(item.id,correct,{due:bonus.has(item.id), retry:assisted});
+  }
+  function miss(hint) {
+    if(hint && picked.length===item.word.length-1 && picked.every((j,i)=>tiles[j]===item.word[i])) {say("最后一个字母留给你，选好后确认拼写。","try");return;}
+    if(!assisted) { award(false); mistakes.push(item); }
+    assisted=true;
+    const prefix=picked.findIndex((j,i)=>tiles[j]!==item.word[i]);
+    if(prefix>=0) picked.length=prefix;
+    if(hint && picked.length<item.word.length) add(tiles.findIndex((c,i)=>c===item.word[picked.length]&&!picked.includes(i)));
+    paint();
+    if(!reduced.matches&&!hint) $("#harbor-slots").animate([0,-6,5,-3,0].map(x=>({transform:"translateX("+x+"px)"})),{duration:290});
+    say(hint?"已补上一个字母，本词按重试计分。":picked.length?"开头拼对了！接着试，不扣分。":"再想想第一个字母吧。想不起来可以用提示。","try");
+    chime([330,294]);
+  }
+  function check() {
+    if(solved) return next();
+    if(picked.length!==item.word.length) return;
+    if(picked.map(i=>tiles[i]).join("")!==item.word) return miss(false);
+    solved=true;
+    const reward=award(true);
+    gained+=reward.points;step++;
+    board.classList.add("won");
+    paint(); updatePort(); points();
+    window.moveShip(step,route.length);
+    say((step===route.length?"到港啦！":"拼对了！")+"  "+reward.label,"success");
+    const example=$("#harbor-example");
+    example.textContent=item.example||item.meaning;example.hidden=false;
+    $("#harbor-check").focus({preventScroll:true});
+    chime(step===route.length?[523,659,784,1046,1318]:[523,659,784]);
+    if(!reduced.matches) {
+      const count=$("#harbor-score");
+      count.animate([{transform:"scale(1)"},{transform:"scale(1.5)"},{transform:"scale(1)"}],{duration:460});
+      dialog.querySelectorAll(".slot").forEach((slot,i)=>slot.animate([{transform:"none"},{transform:"translateY(-9px)"},{transform:"none"}],{duration:350,delay:i*50}));
+    }
+  }
+  function finish() {
+    $("#harbor-run").hidden=true;$("#harbor-finish").hidden=false;
+    $("#harbor-summary").textContent="拼对 "+route.length+" 词 · 独立完成 "+(route.length-mistakes.length)+" 词 · 本航次 +"+gained+" 分";
+    $("#harbor-list").innerHTML=route.map(w=>'<li><b>'+escapeHtml(w.word)+'</b><span>'+escapeHtml(w.meaning.split(/[；;]/)[0])+'</span><small>'+(mistakes.includes(w)?"已改对":"独立完成")+'</small></li>').join("");
+    $("#harbor-retry").hidden=!mistakes.length;
+    $("#harbor-retry").textContent="再练 "+mistakes.length+" 个难词";
+    $("#harbor-new").focus({preventScroll:true});
+  }
+  function open() {
+    if(dialog.open)return;
+    stopPlayback();
+    dialog.showModal();
+    document.body.classList.add("harbor-open");
+    if(!route)start();
+    else if(!$("#harbor-run").hidden)board.focus({preventScroll:true});
+  }
+  $("#harbor-sound").innerHTML=icon("mute");
+  $("#harbor-hint").innerHTML=icon("hint")+"提示";
+  $("#harbor-undo").innerHTML=icon("erase")+"撤回";
+  $("#harbor-sound").onclick=()=>{
+    try {
+      audio ||= new AudioContext();
+      audio.resume();sound=!sound;
+      $("#harbor-sound").setAttribute("aria-pressed",String(sound));
+      $("#harbor-sound").innerHTML=icon(sound?"speaker":"mute");
+      chime([523,784]);
+    } catch {say("此浏览器暂不支持音效。");}
+  };
+  $("#harbor-check").onclick=check;
+  $("#harbor-undo").onclick=()=>remove(picked.length-1);
+  $("#harbor-hint").onclick=()=>{if(!solved) miss(true);};
+  board.addEventListener("click",e=>{
+    const btn=e.target.closest("button");
+    if(!btn)return;
+    if(btn.dataset.key!=null)add(+btn.dataset.key);
+    if(btn.dataset.slot!=null)remove(+btn.dataset.slot);
+  });
+  $("#harbor-retry").onclick=()=>start(mistakes.slice());
+  $("#harbor-new").onclick=()=>{advanced=false;start();};
+  $("#harbor-hard").onclick=()=>{advanced=true;start();};
+  $("#harbor-close").onclick=()=>dialog.close();
+  dialog.onclose=()=>{document.body.classList.remove("harbor-open");renderDashboard();};
+  document.getElementById("harbor-launch").onclick=open;
+  dialog.addEventListener("keydown",e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    e.stopPropagation();
+    if($("#harbor-run").hidden)return;
+    if(e.key==="Enter"&&(!e.target.closest("button")||e.target.id==="harbor-check")){
+      e.preventDefault();if(!e.repeat)check();
+    } else if(e.key==="Backspace"){
+      e.preventDefault();remove(picked.length-1);
+    } else if(/^[A-Za-z]$/.test(e.key)&&!e.repeat){
+      e.preventDefault();board.focus({preventScroll:true});
+      add(tiles.findIndex((c,i)=>c===e.key.toLowerCase()&&!picked.includes(i)));
+    }
+  });
+  if(location.hash==="#harbor"||document.documentElement.hasAttribute("data-night-ferry"))open();
+})();
