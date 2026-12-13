@@ -9,6 +9,7 @@
   <title>沪上词境 · 上海中考词汇</title>
   <link rel="stylesheet" href="styles.css?v=20261213-2">
   <link rel="stylesheet" href="harbor.css?v=20261213-2">
+  <link rel="stylesheet" href="textbook.css?v=1">
 </head>
 <body>
   <!-- 全局加载遮罩：初始化与本地数据写入时显示。 -->
@@ -60,6 +61,7 @@
             <div class="hero-actions">
               <button id="hero-start" class="button button-lime">开始今日学习 <span>→</span></button>
               <button class="button hero-secondary" id="harbor-launch" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM5 13l7-10v10zm10-8 4 8h-4z"/></svg>沪上夜航 · 拼词挑战</button>
+              <button type="button" class="button button-ghost textbook-entry" data-nav="textbook">课本单元 · 听写</button>
             </div>
           </div>
           <div class="hero-word" aria-hidden="true">
@@ -146,12 +148,26 @@
       <!-- 生词本。 -->
       <section id="view-wordbook" class="view">
         <div class="page-heading heading-with-action"><div><span class="section-kicker">WORD BOOK</span><h1>我的生词本</h1><p>收藏难词，集中练习。移除生词不会影响学习进度。</p></div><button id="practice-wordbook" class="button button-primary">练习生词</button></div>
+        <div class="textbook-switch" aria-label="词表方式">
+          <button type="button" class="button button-primary" aria-current="page">我的生词本</button>
+          <button type="button" class="button button-ghost" data-nav="textbook">课本单元词表 →</button>
+        </div>
         <div class="wordbook-toolbar panel">
           <label class="search-box"><span>⌕</span><input id="wordbook-search" type="search" placeholder="搜索单词或中文释义"></label>
           <select id="wordbook-filter" aria-label="筛选掌握状态"><option value="all">全部状态</option><option value="learning">学习中</option><option value="known">已掌握</option><option value="new">未学习</option></select>
           <span id="wordbook-result-count" class="muted"></span>
         </div>
         <div id="wordbook-list" class="wordbook-grid"></div>
+      </section>
+
+      <section id="view-textbook" class="view" aria-labelledby="textbook-title">
+        <div class="page-heading"><span class="section-kicker">SHANGHAI ENGLISH · GRADE 6</span>
+        <h1 id="textbook-title">课本单元词表</h1><p>上海教育出版社 · 五四学制 · 六年级</p></div>
+        <div class="textbook-switch" aria-label="词表方式">
+          <button type="button" class="button button-ghost" data-nav="wordbook">我的生词本</button>
+          <button type="button" class="button button-primary" aria-current="page">课本单元词表</button>
+        </div>
+        <div id="textbook-content"></div>
       </section>
 
       <!-- 原书附录：查阅与专项练习，不进入正文学习计划。 -->
@@ -326,7 +342,9 @@
   <script src="assets/word-phonics/timings.js?v=20261201-12"></script>
   <script src="data-appendix.js?v=20261201-14"></script>
   <script src="appendix.js?v=20261201-14"></script>
-  <script src="app.js?v=20261213-2"></script>
+  <script src="textbook-data.js?v=1"></script>
+  <script src="textbook.js?v=1"></script>
+  <script src="app.js?v=20261213-3"></script>
   <script src="harbor-art.js?v=20261213-2"></script>
   <script src="harbor.js?v=20261213-2"></script>
 </body>
