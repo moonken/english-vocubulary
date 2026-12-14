@@ -96,3 +96,12 @@
 .gi-note[data-state="good"]:not(:empty){background:#e2f3e8;color:#1a4731}
 .gi-note[data-state="retry"]:not(:empty){background:#fff0d9;color:#643608}
 @media(max-width:520px){ .gi-pairs {grid-template-columns:1fr} }
+.gi-listen {margin:6px 0}
+.gi-speak {min-height:44px;border:1px solid #a1bfba;border-radius:9px;background:#fff;color:#205950;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}
+.gi-speak:hover {border-color:#316b60;background:#eff9f6}
+.gi-speak span {color:#216956;font-weight:800}
+.gi-pair .gi-speak {margin-top:5px}
+.gi-word-shelf {margin:7px 0 9px;padding:5px 8px;border:1px solid #d1e3de;background:#fff;border-radius:8px}
+.gi-word-shelf summary {cursor:pointer;color:#225c50;font-size:13px;font-weight:650;padding:6px 1px}
+.gi-word-shelf .gi-bank {padding:3px 0 7px}
+.gi-audio-note:not(:empty) {font-size:13px;color:#225c50;overflow-wrap:anywhere}

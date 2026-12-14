@@ -41,6 +41,7 @@
   }
   function library(moveFocus = false) {
     session = null;
+    window.GRAMMAR_INTERACTIVE?.stop();
     if (!topics.length) {
       root.innerHTML = '<div class="panel gr-panel"><p>语法内容暂未载入，请刷新页面重试。</p></div>';
       return;
@@ -77,6 +78,7 @@
           <header><h3 id="gi-title">点词看变化 · 点词块拼问句</h3><p>先看问主语和问宾语的区别，再换一句自己试。不计分。</p></header>
           <div><h4>1. 点句子里想问的部分</h4><div data-gi-demo></div></div>
           <div class="gi-practice"><h4>2. 点词块，拼出完整问句</h4><div data-gi-lab></div><p class="gi-note" role="status" aria-live="polite" data-gi-note></p></div>
+          <p class="gi-audio-note" role="status" data-gi-audio-note></p>
         </section>`:""}
         <h3>先看规则</h3><ul class="gr-rules">${current.rules.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
         <h3>再看例句</h3><div class="gr-examples">${current.examples.map(e=>`<div><p lang="en">${esc(e.en)}</p><p>${esc(e.zh)}</p></div>`).join("")}</div>
@@ -92,6 +94,7 @@
       mode==="mixed" ? shuffle(items.filter(q=>byId.get(q.topic).level===level)).slice(0,10) :
       items.filter(q=>q.topic===topic);
     if (!selected.length) return;
+    window.GRAMMAR_INTERACTIVE?.stop();
     session = {mode, list:mode==="mixed"?selected:shuffle(selected), index:0, done:[], result:null};
     question();
   }
@@ -196,5 +199,5 @@
     if (event.target.id!=="gr-topic-select" || !byId.has(event.target.value)) return;
     topic=event.target.value; library(true); persist();
   });
-  window.SHANGHAI_GRAMMAR_UI = {show:()=>library(),leave:()=>{session=null;}};
+  window.SHANGHAI_GRAMMAR_UI = {show:()=>library(),leave:()=>{session=null;window.GRAMMAR_INTERACTIVE?.stop();}};
 })();
