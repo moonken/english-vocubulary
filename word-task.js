@@ -28,7 +28,40 @@
     return data.sailed;
   }
   const save = () => {try{localStorage.setItem(key,JSON.stringify(data));}catch{}};
-  const selected = () => toSorted(data.selected.map(w=>{const found=available.get(normalize(w.word));return found ? {...found,meaning:w.customMeaning?w.meaning:found.meaning} : w;}));
+  const selected = () => {
+    const list=data.selected.map(w=>{const found=available.get(normalize(w.word));return found ? {...found,meaning:w.customMeaning?w.meaning:found.meaning} : w;});
+    return data.batch?.source==="teacher"&&activeBatch() ? list : toSorted(list);
+  };
+  function activeBatch(){
+    const b=data.batch, current=new Set(data.selected.map(w=>normalize(w.word)));
+    return b&&Array.isArray(b.ids)&&b.ids.length>0&&b.ids.length===current.size&&b.ids.every(id=>current.has(id)) ? b : null;
+  }
+  const batchSource = b => b.source==="teacher"?(data.teacherWords||[]):catalogues[b.source]||[];
+  const progress = () => activeBatch()?.done || (data.adHocDone ||= Object.assign(Object.create(null),today()));
+  const wasPracticed = (marks,k) => Object.hasOwn(marks,k) && Boolean(marks[k]);
+  function markPracticed(w,label){
+    const k=normalize(w.word), b=activeBatch();
+    today()[k]=label;
+    if(b?.ids.includes(k)){b.done ||= Object.create(null);b.done[k]=label;if(b.ids.every(x=>wasPracticed(b.done,x))) b.finishedDay ||= date();}
+    else (data.adHocDone ||= Object.create(null))[k]=label;
+  }
+  function startBatch(source,rows,size){
+    if(!rows.length)return;
+    data.selected=rows.map(record);
+    data.batch={source,size,ids:rows.map(w=>normalize(w.word)),end:normalize(rows.at(-1).word),startedDay:date(),done:Object.create(null)};
+    save();
+  }
+  function nextBatch(b){
+    const list=batchSource(b);
+    const index=list.findIndex(w=>normalize(w.word)===b.end);
+    return index<0?[]:list.slice(index+1,index+1+b.size);
+  }
+  function syncBatch(){
+    const b=activeBatch();
+    if(!b?.finishedDay||b.finishedDay===date())return;
+    const next=nextBatch(b);
+    if(next.length){startBatch(b.source,next,b.size);notice="从 "+b.end+" 的下一个词继续：今天 "+next.length+" 个词。";}
+  }
   const btn = (a,label,primary=false,off=false) => '<button type="button" class="button '+(primary?"button-primary":"button-ghost")+'" data-task="'+a+'" '+(off?"disabled":"")+'>'+label+'</button>';
   const sound = (k,label="听发音")=>'<button type="button" class="button button-ghost task-audio" data-task-audio="'+esc(k)+'">♪ '+label+'</button>';
   let catalog=data.catalog==="exam"?"exam":"book", page=0, filter="", letter="", rangeStart="", notice="", showReview=false;
@@ -76,45 +109,81 @@
     speech.onstart=()=>say("");speech.onerror=()=>say("暂时无法播放，请重试。");
     speechSynthesis.speak(speech);
   }
-  const miniWords=["sports ground","warm up","score"].map(k=>textbookMap.get(k)).filter(Boolean);
+  const dailySpecs={
+    "6a-1":[["club","activity","project"],"Our club starts a new project.","我们社团开始一个新项目。",["a new project","Our club","starts"]],
+    "6a-2":[["relative","album","guitar"],"The album is on the table.","相册在桌子上。",["on the table","is","The album"]],
+    "6a-3":[["tofu","cabbage","carrot"],"We need tofu and cabbage.","我们需要豆腐和卷心菜。",["tofu and cabbage","We","need"]],
+    "6a-4":[["sports ground","warm up","score"],"Who scored the first goal?","谁进了第一个球？",["did","Who","the race","won"]],
+    "6a-5":[["goat","feed","warning"],"Please do not feed the goat.","请不要给那只山羊喂食。",["feed the goat","Please","do not"]],
+    "6a-6":[["trip","local","hike"],"We plan to hike on Saturday.","我们打算周六去徒步。",["on Saturday","We plan","to hike"]],
+    "6b-1":[["partner","curly","talent"],"My partner has curly hair.","我的搭档有一头卷发。",["curly hair","My partner","has"]],
+    "6b-2":[["platform","litter","passenger"],"Never drop litter on the platform.","千万别在站台上乱扔垃圾。",["on the platform","Never","drop litter"]],
+    "6b-3":[["festival","tradition","midnight"],"The festival ends at midnight.","节庆活动在午夜结束。",["at midnight","The festival","ends"]],
+    "6b-4":[["foggy","airport","temperature"],"It is foggy near the airport.","机场附近有雾。",["near the airport","It is","foggy"]],
+    "6b-5":[["reduce","recycle","bottle"],"You can recycle this bottle.","这个瓶子可以回收。",["this bottle","You can","recycle"]],
+    "6b-6":[["invent","scientist","bulb"],"The scientist studied the light bulb.","这位科学家研究了灯泡。",["the light bulb","The scientist","studied"]]
+  };
+  const dailyUnits=window.TEXTBOOK_WORDS.flatMap(b=>b.units.map((u,j)=>{
+    const id=b.id+"-"+(j+1), spec=dailySpecs[id], map=new Map(u.rows.map((r,i)=>[normalize(r[0]),fromBook(b,j,r,i)]));
+    return {id,label:(b.id==="6a"?"六上":"六下")+" Unit "+(j+1),title:u.title,words:spec[0].map(w=>map.get(w)),example:spec[1],gloss:spec[2],tiles:spec[3]};
+  }));
+  let dailyId=dailyUnits.some(u=>u.id===data.dailyId)?data.dailyId:"6a-4";
+  const chosenUnit=()=>dailyUnits.find(u=>u.id===dailyId);
+  const unitPicker=()=>'<label class="task-unit-picker">选课本单元<select data-daily-unit>'+["6a","6b"].map(x=>'<optgroup label="'+(x==="6a"?"六年级上册":"六年级下册")+'">'+dailyUnits.filter(u=>u.id.startsWith(x)).map(u=>'<option value="'+u.id+'" '+(u.id===dailyId?"selected":"")+'>'+esc(u.label+" · "+u.title)+'</option>').join("")+'</optgroup>').join("")+'</select></label>';
+  const isSports=()=>dailyId==="6a-4";
+  const miniTiles=()=>chosenUnit().tiles;
+  function dailyQuestion(d){
+    const first=d.i===4, switched=first?d.swap1:d.swap2;
+    if(isSports())return miniQuestions[first?(switched?1:0):(switched?3:2)];
+    const list=chosenUnit().words;
+    const index=first?(switched?2:0):(switched?0:1), w=list[index];
+    return {
+      prompt:first?"「"+w.word+"」在这课是什么意思？":"「"+w.meaning+"」用哪个词？",
+      choices:list.map(x=>first?x.meaning:x.word),answer:index,tip:w.word+" 的意思是「"+w.meaning+"」。"
+    };
+  }
   const miniQuestions=[
     {prompt:"Lucy scored the first goal. 想问「谁进了第一个球」？",choices:["Who scored the first goal?","Who did Lucy score?","Who score the first goal?"],answer:0,tip:"问的是做动作的人。Who 替换 Lucy，scored 仍然用过去式。"},
     {prompt:"Ben won the swimming race. 想问「谁赢了游泳比赛」？",choices:["Who did Ben win?","Who won the swimming race?","Who win the swimming race?"],answer:1,tip:"Who 直接替换主语 Ben，不用加 did。"},
     {prompt:"Nina played volleyball before dinner. 想问「Nina 打了什么球」？",choices:["What played before dinner?","What did Nina played before dinner?","What did Nina play before dinner?"],answer:2,tip:"问宾语要保留 Nina；did 已表达过去，后面动词还原成 play。"},
     {prompt:"Sam played tennis on Friday. 想问「Sam 打了什么球」？",choices:["What did Sam play on Friday?","What did Sam played on Friday?","What played on Friday?"],answer:0,tip:"问宾语需用 What did Sam play，不能同时用 did 和 played。"}
   ];
-  const miniTotal=miniWords.length+3;
+  const miniTotal=6;
+  data.dailyUnits ||= {};
+  if(data.mini?.day && !data.dailyUnits["6a-4"])data.dailyUnits["6a-4"]=data.mini;
+  delete data.mini;
   function miniState(){
-    if(data.mini.day!==date())data.mini={day:date(),i:0,seen:{}};
-    return data.mini;
+    if(data.dailyUnits[dailyId]?.day!==date())data.dailyUnits[dailyId]={day:date(),i:0,seen:{}};
+    return data.dailyUnits[dailyId];
   }
   function renderHome(){
-    const d=miniState(), count=data.selected.length;
-    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>六上 Unit 4 · 约 5 分钟</h2><p>先听 3 个词，学一句问句，再试 2 小题。</p></div><button type="button" class="button button-primary" data-nav="daily">'+(d.i>=miniTotal?"再练 Unit 4":d.i?"继续上次的位置":"开始这 5 分钟")+'</button></div>'
+    syncBatch();
+    const d=miniState(), count=data.selected.length,u=chosenUnit();
+    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>'+esc(u.label)+' · 约 5 分钟</h2><p>听 3 个词，拼 1 句，做 2 小题。</p>'+unitPicker()+'</div><button type="button" class="button button-primary" data-nav="daily">'+(d.i>=miniTotal?"再练本单元":d.i?"继续上次的位置":"开始这 5 分钟")+'</button></div>'
       +'<div class="task-home-card"><div><span class="section-kicker">老师布置的单词</span><h2>'+(count?"我的作业词单 · "+count+" 个":"先选今天要背的词")+'</h2><p>按字母找词，带着选好的这组词去夜航。</p></div><button type="button" class="button button-ghost" data-nav="assignment">'+(count?"打开我的词单":"去选单词")+'</button></div>';
   }
   function renderMini(){
-    const d=miniState(), i=d.i;
+    const d=miniState(), i=d.i, u=chosenUnit(),miniWords=u.words;
     if(i>=miniTotal){
-      mini.innerHTML='<div class="panel task-panel"><h2>这 5 分钟，练完了</h2><p>你练了 3 个体育词，也用新例句试过了 <b>who / what</b> 问句。</p><div class="task-actions">'+btn("mini-reset","再练一遍")+'<button class="button button-ghost" data-nav="grammar">打开完整语法专题</button><button class="button button-ghost" data-nav="dashboard">回首页</button></div></div>';
+      mini.innerHTML=unitPicker()+'<div class="panel task-panel"><h2>这 5 分钟，练完了</h2><p>你练了 '+esc(u.label)+' 的 3 个词、1 句英文和 2 道小题。</p><div class="task-actions">'+btn("mini-reset","再练一遍")+'<button class="button button-ghost" data-nav="grammar">打开完整语法专题</button><button class="button button-ghost" data-nav="dashboard">回首页</button></div></div>';
       return;
     }
     const w=miniWords[i];
     const lesson=i===miniWords.length;
-    const q=i===miniWords.length+1?miniQuestions[d.swap1?1:0]:miniQuestions[d.swap2?3:2];
-    const tiles=["did","Who","the race","won"];
+    const q=dailyQuestion(d);
+    const tiles=miniTiles();
     const made=Array.isArray(d.picked)?d.picked:[];
     const make=tiles.map((part,j)=>btn("mini-tile-"+j,esc(part),false,made.includes(j)||d.built)).join("");
-    const practice='<p>现在试着把 <b lang="en">Mia won the race.</b> 改成问「谁赢了比赛？」</p>'
-      +'<div class="task-assembled" lang="en">'+(made.length?esc(made.map(j=>tiles[j]).join(" "))+"?":"点下方词块拼问句")+'</div>'
+    const practice=(isSports()?'<p>现在试着把 <b lang="en">Mia won the race.</b> 改成问「谁赢了比赛？」</p>':'<p>请按语序拼出这句话：'+esc(u.gloss)+'</p>')
+      +'<div class="task-assembled" lang="en">'+(made.length?esc(made.map(j=>tiles[j]).join(" "))+(isSports()?"?":"."):"点下方词块拼句子")+'</div>'
       +'<div class="task-choices">'+make+'</div>'
-      +'<div class="task-actions">'+btn("mini-build-check","检查问句",false,!made.length||d.built)+btn("mini-build-reset","重拼",false,!made.length||d.built)+'</div>'
+      +'<div class="task-actions">'+btn("mini-build-check",isSports()?"检查问句":"检查句子",false,!made.length||d.built)+btn("mini-build-reset","重拼",false,!made.length||d.built)+'</div>'
       +(d.buildHint?'<p class="task-feedback" role="status">'+d.buildHint+'</p>':'');
     const content=w?'<h2 lang="en">'+esc(w.word)+'</h2><p>'+esc(w.meaning)+'</p>'+sound(normalize(w.word),'听这个词')
-      :lesson?'<h2>原句变问句</h2><p lang="en">Lucy scored the first goal.</p><p lang="en"><b>Who</b> scored the first goal?</p><p>把做动作的人 <b>Lucy</b> 换成 <b>Who</b>，过去式 <b>scored</b> 不变。</p>'+sound("mini-sentence","听示范问句")+practice
+      :lesson?(isSports()?'<h2>原句变问句</h2><p lang="en">Lucy scored the first goal.</p><p lang="en"><b>Who</b> scored the first goal?</p><p>把做动作的人 <b>Lucy</b> 换成 <b>Who</b>，过去式 <b>scored</b> 不变。</p>'+sound("mini-sentence","听示范问句"):'<h2>用本单元的词拼句子</h2>'+(d.built?sound("mini-sentence","听完整句子"):""))+practice
       :'<h2>'+esc(q.prompt)+'</h2><div class="task-choices">'+q.choices.map((c,j)=>btn("mini-choice-"+j,esc(c),false,Boolean(d.right))).join("")+'</div>'
-      +(d.feedback?'<p class="task-feedback" role="status">'+esc(d.feedback)+'</p>':'')+(d.switch?btn("mini-switch","换一句试试"):"");
-    mini.innerHTML='<div class="panel task-panel"><span class="section-kicker">第 '+(i+1)+' / '+miniTotal+' 步</span><progress max="'+miniTotal+'" value="'+i+'" aria-label="学习进度"></progress>'+content
+      +(d.feedback?'<p class="task-feedback" role="status">'+esc(d.feedback)+'</p>':'')+(d.switch?btn("mini-switch",isSports()?"换一句试试":"换个词再试"):"");
+    mini.innerHTML=unitPicker()+'<div class="panel task-panel"><span class="section-kicker">第 '+(i+1)+' / '+miniTotal+' 步</span><progress max="'+miniTotal+'" value="'+i+'" aria-label="学习进度"></progress>'+content
       +'<p class="task-audio-status muted" role="status"></p><div class="task-actions">'+(w||(lesson&&d.built)||d.right?btn("mini-next",i===miniTotal-1?"看今天练了什么":"下一步",true):"")+'<button class="button button-ghost" data-nav="dashboard">先休息，稍后继续</button></div></div>';
   }
   function openMini(){renderMini();}
@@ -135,24 +204,47 @@
     document.getElementById("task-result").innerHTML=rows.length?'<p class="muted">第 '+(page*pageSize+1)+'–'+Math.min(rows.length,(page+1)*pageSize)+' 个，共 '+rows.length+' 个词</p><ul class="task-rows">'+rows.slice(page*pageSize,(page+1)*pageSize).map((w,j)=>{
       const k=normalize(w.word), idx=page*pageSize+j;
       return '<li><label><input type="checkbox" data-task-pick="'+esc(k)+'" '+(marked.has(k)?"checked":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></label>'
-        +'<button type="button" class="task-start" data-task-from="'+esc(k)+'" aria-label="从 '+esc(w.word)+' 开始选一段" title="第 '+(idx+1)+' 个">从这选</button></li>';
+        +'<button type="button" class="task-start" data-task-browse-card="'+esc(k)+'">拼读卡</button><button type="button" class="task-start" data-task-from="'+esc(k)+'" aria-label="从 '+esc(w.word)+' 开始选一段" title="第 '+(idx+1)+' 个">从这选</button></li>';
     }).join("")+'</ul><div class="task-actions">'+btn("prev","上一页",false,page===0)+btn("next","下一页",false,(page+1)*pageSize>=rows.length)+'</div>':'<p class="task-empty">这次没找到。可以换个搜法，或在「粘贴老师的词单」里加进去。</p>';
   }
+  function openAssignmentCards(k,trigger,oneWord){
+    const deck=oneWord?[oneWord]:selected();
+    if(!deck.length)return;
+    const done=progress();
+    const at=k ? deck.findIndex(w=>normalize(w.word)===k) : deck.findIndex(w=>!wasPracticed(done,normalize(w.word)));
+    cancel();stopPlayback();
+    const retain=Boolean(root.querySelector(".task-picked")?.open);
+    window.SHANGHAI_PHONICS_DECK?.show({
+      words:deck,index:Math.max(at,0),trigger,
+      onAdvance:oneWord?null:w=>{markPracticed(w,"card");save();},
+      onClose:oneWord?null:()=>{showReview=retain;const countEl=root.querySelector("#task-selected");if(countEl)countEl.innerHTML=selectionBox();renderHome();
+        const restore=k?[...root.querySelectorAll("[data-task-card]")].find(b=>b.dataset.taskCard===k):root.querySelector('[data-task="phonics"]');
+        restore?.focus({preventScroll:true});
+      }
+    });
+  }
   function selectionBox(){
-    const rows=selected(), sailed=today(), remaining=rows.filter(w=>!sailed[normalize(w.word)]).length;
-    return '<h2>我的作业词单 <span class="task-count">'+rows.length+' 个词</span></h2><p class="muted">'+(rows.length?"今天夜航已完成 "+(rows.length-remaining)+" / "+rows.length+" 个。不改旧积分。":"从下面点选，或粘贴老师给的词。")+'</p>'
-      +(rows.length?'<details class="task-picked" '+(showReview?"open":"")+'><summary>查看已选词</summary><ul class="task-rows">'+rows.map(w=>'<li><div><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></div>'+sound(normalize(w.word),'听')+'<button class="task-start" type="button" data-task-remove="'+esc(normalize(w.word))+'" aria-label="移除 '+esc(w.word)+'">移除</button></li>').join("")+'</ul></details>':"")
-      +'<div class="task-actions">'+btn("sail",remaining?"带这组词出航":"再练这组词",true,!rows.length)+btn("dictation","听写这组词",false,!rows.length)+btn("spell","看中文拼写",false,!rows.some(w=>w.meaning))
+    const rows=selected(), sailed=progress(), remaining=rows.filter(w=>!wasPracticed(sailed,normalize(w.word))).length, b=activeBatch();
+    const after=b?nextBatch(b)[0]:null;
+    const done=b?b.ids.findIndex(k=>!wasPracticed(sailed,k)):-1;
+    const cursor=b?'<div class="task-cursor"><b>背词位置已保存</b><p>'+(remaining?
+      (done>0?'已练到 '+esc(b.ids[done-1])+'。':'这组从 '+esc(b.ids[0])+' 开始。')+' 还有 '+remaining+' 个词，明天也会先接着练。':
+      '本批结束于 '+esc(b.end)+'。'+(after?'下一天自动从 '+esc(after.word)+' 开始，仍按每次 '+b.size+' 个取词。':'已到这份词表末尾。'))+'</p></div>':"";
+
+    return '<h2>我的作业词单 <span class="task-count">'+rows.length+' 个词</span></h2><p class="muted">'+(rows.length?(b?"本批":"今日")+"已练 "+(rows.length-remaining)+" / "+rows.length+" 个。不改旧积分。":"从下面点选，或粘贴老师给的词。")+'</p>'+cursor
+      +(rows.length?'<details class="task-picked" '+(showReview?"open":"")+'><summary>查看已选词</summary><ul class="task-rows">'+rows.map(w=>'<li><div><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></div>'+'<button type="button" class="task-start" data-task-card="'+esc(normalize(w.word))+'">拼读卡</button>'+sound(normalize(w.word),'听')+'<button class="task-start" type="button" data-task-remove="'+esc(normalize(w.word))+'" aria-label="移除 '+esc(w.word)+'">移除</button></li>').join("")+'</ul></details>':"")
+      +'<div class="task-actions">'+btn("phonics","用拼读卡背词",true,!rows.length)+btn("sail",remaining?"带这组词出航":"再练这组词",true,!rows.length)+btn("dictation","听写这组词",false,!rows.length)+btn("spell","看中文拼写",false,!rows.some(w=>w.meaning))
       +(data.quiz?.ids?.length&&!data.quiz.done?btn("resume","继续上次练习"):"")+'</div>';
   }
   function catalogUI(){
+    syncBatch();
     root.innerHTML='<div class="task-layout"><section class="panel task-panel"><div id="task-selected">'+selectionBox()+'</div>'
       +'<p class="task-message" role="status">'+esc(notice)+'</p><p class="task-audio-status muted" role="status"></p></section>'
       +'<section class="panel task-panel task-library"><h2>选今天要背的单词</h2><div class="task-pick-line"><label>词库<select id="task-catalog"><option value="book" '+(catalog==="book"?"selected":"")+'>六年级课本词汇 A–Z</option><option value="exam" '+(catalog==="exam"?"selected":"")+'>中考词库 A–Z</option></select></label>'
       +'<label>找单词<input type="search" id="task-filter" value="'+esc(filter)+'" placeholder="搜英文或中文"></label></div>'
       +'<div id="task-letter" class="task-letter" role="group" aria-label="按字母筛选"></div><details class="task-insert" '+(rangeStart?"open":"")+' id="task-range"><summary>老师按顺序布置？一次选一段</summary>'
       +'<form id="task-range-form" class="task-pick-line"><label>从哪个词开始<input id="task-range-word" required value="'+esc(rangeStart)+'" placeholder="输入起点词"></label><label>今天背几个<input type="number" id="task-range-size" value="'+(Number(data.size)||10)+'" min="1" max="100" required></label><button class="button button-ghost" type="submit">加入这段</button><button class="button button-ghost" type="submit" data-replace="1">用这段换词单</button></form></details>'
-      +'<details class="task-insert"><summary>粘贴老师的词单</summary><form id="task-import"><label>每行一个单词或短语，也可写成「单词 | 中文」<textarea id="task-paste" rows="4" maxlength="12000" placeholder="warm up | 热身&#10;sports ground | 运动场"></textarea></label><p class="muted">只用于这个浏览器。词库找不到的词也能加入。</p><button type="submit" class="button button-ghost">加入我的词单</button></form></details>'
+      +'<details class="task-insert"><summary>粘贴老师的词单</summary><form id="task-import"><label>每行一个单词或短语，也可写成「单词 | 中文」<textarea id="task-paste" rows="4" maxlength="12000" placeholder="warm up | 热身&#10;sports ground | 运动场"></textarea></label><p class="muted">如果有老师的整张表，可以按原顺序分批，下一天接着背。</p><div class="task-pick-line"><label>每批几个词<input id="task-import-size" type="number" min="1" max="100" value="'+(Number(data.size)||10)+'"></label><button type="submit" class="button button-ghost">加入我的词单</button><button type="submit" class="button button-ghost" data-ordered="1">用整张词表连续背</button></div></form></details>'
       +'<div id="task-selection-status" class="muted" aria-live="polite"></div><div id="task-result"></div></section></div>';
     renderRows();
   }
@@ -187,18 +279,18 @@
     data.quiz={mode,rows,ids:rows.map(w=>normalize(w.word)),i:0,right:0,wrong:[],feedback:"",done:false};save();quizUI();
   }
   const plain = s=>normalize(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");
-  function sail(all=false){
-    const list=selected(), sailed=today();
-    if(all){for(const w of list)delete sailed[normalize(w.word)];save();}
-    const rows=list.filter(w=>!sailed[normalize(w.word)]&&plain(w.word)).slice(0,5);
+  function sail(all=false,replayed=new Set()){
+    const list=selected(), sailed=progress();
+    const needs=w=>all?!replayed.has(normalize(w.word)):!wasPracticed(sailed,normalize(w.word));
+    const rows=list.filter(w=>needs(w)&&plain(w.word)).slice(0,5);
     if(!rows.length)return;
     cancel();
     window.SHANGHAI_HARBOR?.openAssigned(rows.map(w=>({...w,letters:plain(w.word)})),{
-      audio:(w,status)=>play(w,status),
-      stop:cancel,
-      solved:(w,independent)=>{const k=normalize(w.word);sailed[k]=independent?"own":"assisted";save();},
-      remaining:()=>selected().filter(w=>!today()[normalize(w.word)]).length,
-      next:()=>sail(),
+      audio:(w,status)=>window.SHANGHAI_PHONICS_DECK?.play(w.word,status),
+      stop:()=>{cancel();window.SHANGHAI_PHONICS_DECK?.stop();},
+      solved:(w,independent)=>{replayed.add(normalize(w.word));markPracticed(w,independent?"own":"assisted");save();},
+      remaining:()=>selected().filter(needs).length,
+      next:()=>sail(all,replayed),
       closed:()=>{catalogUI();renderHome();}
     });
   }
@@ -206,20 +298,20 @@
   function open(){notice="";catalogUI();}
   function clickMini(e){
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.taskAudio){play(b.dataset.taskAudio==="mini-sentence"?{word:"Who scored the first goal?"}:available.get(b.dataset.taskAudio),(m)=>{const x=mini.querySelector(".task-audio-status");if(x)x.textContent=m;});return;}
+    if(b.dataset.taskAudio){play(b.dataset.taskAudio==="mini-sentence"?{word:chosenUnit().example}:chosenUnit().words.find(w=>normalize(w.word)===b.dataset.taskAudio),(m)=>{const x=mini.querySelector(".task-audio-status");if(x)x.textContent=m;});return;}
     const command=b.dataset.task,d=miniState();
-    if(command==="mini-reset"){data.mini={day:date(),i:0,seen:{}};}
+    if(command==="mini-reset"){data.dailyUnits[dailyId]={day:date(),i:0,seen:{}};}
     else if(command==="mini-next"){cancel();d.i++;d.feedback="";d.right=false;d.switch=false;}
     else if(command?.startsWith("mini-tile-")){d.picked ||= [];const j=Number(command.slice(10));if(!d.picked.includes(j)) d.picked.push(j);d.buildHint="";}
     else if(command==="mini-build-reset"){d.picked=[];d.buildHint="";}
     else if(command==="mini-build-check"){
-      d.built=d.picked?.join(",")==="1,3,2";
-      d.buildHint=d.built?"拼对了！Who 替换 Mia，won 保留过去式。":"先想想要问的是谁做了动作。这里 Who 替换 Mia，原来的过去式 won 还要不要保留？";
+      d.built=isSports()?d.picked?.join(",")==="1,3,2":d.picked?.map(j=>miniTiles()[j]).join(" ")+"."===chosenUnit().example;
+      d.buildHint=isSports()?(d.built?"拼对了！Who 替换 Mia，won 保留过去式。":"先想想要问的是谁做了动作。这里 Who 替换 Mia，原来的过去式 won 还要不要保留？"):(d.built?"拼对了！可以点这里听完整句子。":"先找句首：谁做了什么？把时间或地点放到后面试试。");
     }
-    else if(command==="mini-switch"){d[d.i===miniWords.length+1?"swap1":"swap2"]=true;d.feedback="";d.switch=false;}
+    else if(command==="mini-switch"){d[d.i===chosenUnit().words.length+1?"swap1":"swap2"]=true;d.feedback="";d.switch=false;}
     else if(command?.startsWith("mini-choice-")){
-      const first=d.i===miniWords.length+1, swapped=first?d.swap1:d.swap2;
-      const q=miniQuestions[first?(swapped?1:0):(swapped?3:2)];
+      const first=d.i===chosenUnit().words.length+1, swapped=first?d.swap1:d.swap2;
+      const q=dailyQuestion(d);
       d.right=Number(command.slice(12))===q.answer;
       d.feedback=(d.right?"答对了！":"再试一次。")+q.tip;
       d.switch=!d.right&&!swapped;
@@ -229,6 +321,14 @@
   function init(){
     if(!root||!mini)return;
     mini.addEventListener("click",clickMini);
+    const changeUnit=e=>{
+      if(!e.target.matches("[data-daily-unit]")||!dailyUnits.some(u=>u.id===e.target.value))return;
+      cancel();stopPlayback();dailyId=e.target.value;data.dailyId=dailyId;save();
+      if(e.currentTarget===mini)renderMini();renderHome();
+      e.currentTarget.querySelector("[data-daily-unit]")?.focus({preventScroll:true});
+    };
+    home.addEventListener("change",changeUnit);
+    mini.addEventListener("change",changeUnit);
     root.addEventListener("input",e=>{if(e.target.id==="task-filter"){filter=e.target.value;page=0;renderRows();}});
     root.addEventListener("change",e=>{
       if(e.target.id==="task-catalog"){catalog=e.target.value;page=0;letter="";data.catalog=catalog;save();renderRows();return;}
@@ -241,18 +341,24 @@
     });
     root.addEventListener("click",e=>{
       const b=e.target.closest("button");if(!b)return;
+      if(b.dataset.taskCard!==undefined){openAssignmentCards(b.dataset.taskCard,b);return;}
+      if(b.dataset.taskBrowseCard!==undefined){
+        const w=catalogues[catalog].find(w=>normalize(w.word)===b.dataset.taskBrowseCard);
+        if(w)openAssignmentCards(null,b,w);return;
+      }
       if(b.dataset.taskLetter!==undefined){letter=b.dataset.taskLetter;page=0;renderRows();root.querySelector('[data-task-letter="'+letter+'"]')?.focus({preventScroll:true});return;}
       if(b.dataset.taskFrom!==undefined){rangeStart=catalogues[catalog].find(w=>normalize(w.word)===b.dataset.taskFrom)?.word||"";catalogUI();root.querySelector("#task-range-size")?.focus();return;}
       if(b.dataset.taskRemove!==undefined){data.selected=data.selected.filter(x=>normalize(x.word)!==b.dataset.taskRemove);save();refreshSelected();return;}
-      if(b.dataset.taskAudio!==undefined){const k=b.dataset.taskAudio;const w=k==="quiz"?readWords()[data.quiz.i]:available.get(k)||selected().find(w=>normalize(w.word)===k);play(w,m=>{const out=root.querySelector(".task-audio-status");if(out)out.textContent=m;});return;}
+      if(b.dataset.taskAudio!==undefined){const k=b.dataset.taskAudio;const w=k==="quiz"?readWords()[data.quiz.i]:available.get(k)||selected().find(w=>normalize(w.word)===k);if(w)window.SHANGHAI_PHONICS_DECK?.play(w.word,m=>{const out=root.querySelector(".task-audio-status");if(out)out.textContent=m;});return;}
       const a=b.dataset.task;
       if(a==="prev"||a==="next"){page+=a==="prev"?-1:1;renderRows();}
+      if(a==="phonics")openAssignmentCards(null,b);
       if(a==="dictation"||a==="spell")startQuiz(a);
-      if(a==="sail")sail(selected().every(w=>today()[normalize(w.word)]));
+      if(a==="sail")sail(selected().every(w=>wasPracticed(progress(),normalize(w.word))));
       if(a==="resume")quizUI();
-      if(a==="choose"){cancel();catalogUI();}
+      if(a==="choose"){window.SHANGHAI_PHONICS_DECK?.stop();catalogUI();}
       if(a==="retry")startQuiz(data.quiz.mode,readWords().filter(w=>data.quiz.wrong.includes(normalize(w.word))));
-      if(a==="qnext"){cancel();data.quiz.i++;data.quiz.feedback="";save();quizUI();}
+      if(a==="qnext"){window.SHANGHAI_PHONICS_DECK?.stop();data.quiz.i++;data.quiz.feedback="";save();quizUI();}
     });
     root.addEventListener("submit",e=>{
       e.preventDefault();
@@ -261,7 +367,8 @@
         const list=catalogues[catalog], i=list.findIndex(w=>normalize(w.word)===normalize(start));
         if(i<0||!Number.isInteger(size)||size<1||size>100){feedback(root,"起点要与当前词库中的拼写一致，数量填 1–100。");return;}
         rangeStart=start;data.size=size;const rows=list.slice(i,i+size);
-        addMany(rows,e.submitter?.dataset.replace==="1");
+        if(e.submitter?.dataset.replace==="1"||!data.selected.length)startBatch(catalog,rows,size);
+        else addMany(rows);
         notice="已选 "+rows.length+" 个连续词："+rows[0].word+" → "+rows.at(-1).word;
         if(rows.length<size)notice+="（已到本词库结尾）";
         catalogUI();return;
@@ -277,6 +384,15 @@
           rows.push(gloss?{...(found||{word}),meaning:gloss,customMeaning:true}:found||{word,meaning:""});
         }
         if(!rows.length){feedback(root,"没找到可加入的词。每行写一个英文单词或短语。");return;}
+        if(e.submitter?.dataset.ordered==="1"){
+          const size=Number(root.querySelector("#task-import-size").value);
+          if(!Number.isInteger(size)||size<1||size>100){feedback(root,"每批数量请填 1–100。");return;}
+          data.teacherWords=[...new Map(rows.map(w=>[normalize(w.word),record(w)])).values()];
+          data.size=size;
+          startBatch("teacher",data.teacherWords.slice(0,size),size);
+          notice="已记录整张词表："+data.teacherWords.length+" 个词，按粘贴的顺序每批 "+size+" 个。";
+          catalogUI();return;
+        }
         addMany(rows);
         notice="已处理 "+rows.length+" 个词，重复词自动合并。"+(bad.length?"另有 "+bad.length+" 行不是有效的英文词条。":"");
         catalogUI();return;
@@ -284,10 +400,11 @@
       if(e.target.id==="task-answer"){
         const q=data.quiz,w=readWords()[q.i], v=normalize(root.querySelector("#task-written").value);
         if(!v||q.feedback)return;
+        window.SHANGHAI_PHONICS_DECK?.stop();
         const acceptable=[w.word,...(Array.isArray(w.alt)?w.alt:typeof w.alt==="string"?[w.alt]:[])];
         const correct=acceptable.some(s=>normalize(s)===v);
         q.feedback=correct?"ok":"no";if(correct)q.right++;else if(!q.wrong.includes(normalize(w.word)))q.wrong.push(normalize(w.word));
-        save();quizUI();
+        markPracticed(w,correct?"own":"assisted");save();quizUI();
       }
     });
     renderHome();

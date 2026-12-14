@@ -87,3 +87,10 @@ body:has(.tb-card[open]) { overflow:hidden; }
 .tb-follow-links {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .tb-follow-links a:not(.button) {color:#2d6250; text-decoration:underline; text-underline-offset:2px;font-size:13px}
 .tb-follow-links .button {min-height:44px;color:#214c3e;text-decoration:none}
+.tb-shared-syllables {--vowel-ink:#a15404;--silent-ink:#68756e;--consonant-ink:#1a4837;display:flex;align-items:start;flex-wrap:wrap;justify-content:flex-start;font-size:clamp(22px,5vw,37px);font-weight:750;letter-spacing:.01em}
+.tb-shared-syllables .phonics-chunk {background:#fbfdfa;border:1px solid #cedfd1;padding:3px 7px;max-width:100%}
+.tb-shared-syllables .phonics-ipa-part {min-height:unset}
+.tb-shared-syllables .phonics-cut {align-self:center;width:12px}
+.tb-shared-syllables .phonics-letters {white-space:normal;overflow-wrap:anywhere}
+.tb-deck-controls {display:flex;flex-wrap:wrap;gap:8px}
+.tb-deck-controls .button {min-height:44px}

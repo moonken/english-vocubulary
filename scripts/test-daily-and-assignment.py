@@ -44,7 +44,7 @@ with sync_playwright() as pw:
   expect(page.locator(".task-count")).to_have_text("3 个词")
   p.locator("summary",has_text="粘贴老师").click()
   p.locator('#task-paste').fill("warm up | 热身\nsports ground | 运动场\nfly a kite | 放风筝\nnew example | 新例子")
-  p.locator('#task-import button').click()
+  p.locator('#task-import button:not([data-ordered])').click()
   expect(page.locator(".task-count")).to_have_text("7 个词")
   p.reload()
   expect(page.locator(".task-count")).to_have_text("7 个词")
