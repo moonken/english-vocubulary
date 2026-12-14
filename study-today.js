@@ -16,12 +16,19 @@
   data.days||={};data.words||={};data.cursor||={};data.favorites||={};data.appendixCursor||=0;
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(data));}catch{}};
   const times={"6a":["22:30","22:57","28:57","25:42","25:34","26:38"],"6b":["26:09","25:26","25:38","25:26","26:57","30:14"]};
+  // Printed Reading pages checked against the two Shanghai Education Press contents pages.
+  // https://www.yeyulingfeng.com/wendang/91533163.html
+  // https://www.yeyulingfeng.com/wendang/91248545.html
+  const readings={
+    "6a":[[18,"A school day"],[32,"Family duties"],[46,"Food for love"],[60,"Sports fun"],[74,"A day on the farm"],[88,"Young travellers"]],
+    "6b":[[8,"Accepting differences"],[22,"A rule story"],[36,"Festival celebrations"],[50,"Extreme weather"],[64,"A green city"],[78,"Great storytellers"]]
+  };
   const books=window.TEXTBOOK_WORDS;
   const units=books.flatMap(b=>b.units.map((u,i)=>({
     id:b.id+"-"+(i+1),volume:b.id,n:i+1,label:(b.id==="6a"?"六上":"六下")+" Unit "+(i+1),title:u.title,
     rows:u.rows.map((r,j)=>({word:r[0],meaning:r[1]||"",alt:r[2],unit:b.id+"-"+(i+1),index:j})),
     url:"https://www.bilibili.com/video/"+(b.id==="6a"?"BV15x1eBYEez":"BV1Ww1aB3ErR")+"/?p="+(i+(b.id==="6a"?2:1)),
-    duration:times[b.id][i]
+    duration:times[b.id][i],reading:readings[b.id][i]
   })));
   const unitsBy=new Map(units.map(u=>[u.id,u]));
   const order=["review","book","teacher","grammar","appendix","follow"];
@@ -101,6 +108,10 @@
   }
   function today(){
     const date=dayKey();
+    if(!unitsBy.has(data.preferredUnit)){
+      const legacy=Object.keys(data.days).sort().reverse().map(k=>data.days[k]).find(p=>(p.planned||p.book?.length||p.follow?.position)&&unitsBy.has(p.unit));
+      if(legacy)data.preferredUnit=legacy.unit;
+    }
     let d=data.days[date];
     if(!d){
       d=fresh();
@@ -112,16 +123,15 @@
         d.carryTeacher=(prev.teacher||[]).filter(w=>!known(prev.checks,canon(w.word)));
         if(!prev.grammar?.complete&&prev.grammar?.id)d.grammar={id:prev.grammar.id,index:prev.grammar.index||0};
         if(prev.appendix&&!prev.appendix.complete)d.appendix={...prev.appendix};
-        if(!prev.follow?.done&&prev.follow?.position)d.follow={position:prev.follow.position,unit:prev.follow.unit||prev.unit};
+        if(prev.follow?.position)d.follow={position:prev.follow.position,unit:prev.follow.unit||prev.unit};
         if(order.includes(prev.phase)&&prev.lastActive!==false){
           // Resume unfinished assigned work, without treating a new day as a completed old task.
           const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="appendix"?Boolean(d.appendix):prev.phase==="follow"?!prev.follow?.done:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
           if(still)d.phase=prev.phase;
         }
         for(const [k,v] of Object.entries(prev.seen||{}))if(!known(prev.checks,k))d.seen[k]=v;
-      }else{
-        const id=lesson().unit;if(unitsBy.has(id))d.unit=id;
       }
+      if(unitsBy.has(data.preferredUnit))d.unit=data.preferredUnit;
       data.days[date]=d;
       for(const old of Object.keys(data.days).sort().slice(0,-45))delete data.days[old];
     }
@@ -165,7 +175,8 @@
   const action=(id,label,primary=false,more="")=>'<button type="button" class="button '+(primary?"button-primary":"button-ghost")+'" data-today-action="'+id+'" '+more+'>'+label+'</button>';
   const go=(to,text)=>'<button type="button" class="button button-ghost" data-nav="'+to+'">'+text+'</button>';
   const status=' <p class="today-audio muted" role="status"></p>';
-  function unitPicker(d){return '<label class="today-select">本课单元<select id="today-unit">'+["6a","6b"].map(v=>'<optgroup label="'+(v==="6a"?"六年级上册":"六年级下册")+'">'+units.filter(u=>u.volume===v).map(u=>'<option value="'+u.id+'" '+(d.unit===u.id?"selected":"")+'>'+esc(u.label+" · "+u.title)+'</option>').join("")+'</optgroup>').join("")+'</select></label>';}
+  const hasUnit=d=>unitsBy.has(data.preferredUnit)||Boolean(d.planned);
+  function unitPicker(d){return '<label class="today-select today-unit-choice">你们学到哪一单元？<select id="today-unit" required><option value="" disabled '+(!hasUnit(d)?"selected":"")+'>选课本单元</option>'+["6a","6b"].map(v=>'<optgroup label="'+(v==="6a"?"六年级上册":"六年级下册")+'">'+units.filter(u=>u.volume===v).map(u=>'<option value="'+u.id+'" '+(hasUnit(d)&&d.unit===u.id?"selected":"")+'>'+esc(u.label+" · "+u.title)+'</option>').join("")+'</optgroup>').join("")+'</select></label>';}
   function nextStage(d){
     const i=order.indexOf(d.phase);
     const next=order.slice(i+1).find(x=>!done(d,x))||order.find(x=>!done(d,x));
@@ -178,11 +189,15 @@
     const next=Math.min(Number.isInteger(last)?last+1:0,u.rows.length);
     return {u,last,next};
   }
+  function suggestedWords(d){
+    if(!hasUnit(d)||d.planned||d.skipBook||d.book.length)return [];
+    const {u,next}=labelCourse(d);
+    return unique(u.rows.slice(next,next+3));
+  }
   function bookPicker(d){
     const {u,last,next}=labelCourse(d);
     const chosen=new Map(d.book.map(w=>[canon(w.word),w]));
-    const recommend=u.rows.slice(next,next+3).filter(w=>!chosen.has(canon(w.word)));
-    return unitPicker(d)+(!d.book.length&&recommend.length?'<div class="today-suggestion"><span>接着学：'+recommend.map(w=>esc(w.word)).join("、")+'</span>'+action("recommend","选这 '+recommend.length+' 个")+'</div>':"")+'<details class="today-picker"><summary>按课堂进度自选</summary>'
+    return '<details class="today-picker" '+(manualWords?"open":"")+'><summary>按课堂进度自选</summary>'
       +'<p class="muted">'+(Number.isInteger(last)?'上次练到 '+esc(u.rows[last]?.word||"")+"。":"从今天课堂学到的部分开始。")+(next<u.rows.length?' 可从 '+esc(u.rows[next].word)+' 接着选。':' 这个单元已经练到词表末尾。')+'</p>'
       +'<form id="today-book-add" class="today-range"><label>从第几个词开始<input name="from" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(next+1,u.rows.length)+'" required></label><label>要背几个<input name="amount" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(3,Math.max(u.rows.length-next,1))+'" required></label><button type="submit" class="button button-ghost">加入这一段</button></form>'
       +'<ul class="today-words">'+u.rows.map(w=>'<li><label><input type="checkbox" data-today-pick="'+w.index+'" '+(chosen.has(canon(w.word))?"checked":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></label></li>').join("")+'</ul></details>'
@@ -258,22 +273,40 @@
   function followCard(d){
     const u=unitsBy.get(d.unit)||units[3];
     const follow=d.follow.unit===u.id?d.follow:{};
-    return '<h2 id="today-stage-title" tabindex="-1">课文跟读</h2><div class="today-follow"><b>'+esc(u.label+" · "+u.title)+'</b><p>只跟读今天课上那一小段就好。整集 '+u.duration+'。</p><div class="today-buttons">'
-      +'<a class="button button-primary" href="'+u.url+'" target="_blank" rel="noopener noreferrer">打开本单元分集 ↗</a>'
+    const [page,section]=u.reading;
+    return '<h2 id="today-stage-title" tabindex="-1">跟读两句就好</h2><div class="today-follow"><b>'+esc(u.label+" · "+u.title)+'</b><ol class="today-follow-steps"><li>翻到课本 <strong>第 '+page+' 页 · '+esc(section)+'</strong>，在视频里找到同一页。老师指定了别的页，就跟读老师指定的那页。</li><li>先听开头两句，再跟读一遍，读完就停。</li></ol>'
+      +(follow.position?'<p class="today-follow-bookmark">上次记到（可接着读两句）：'+esc(follow.position)+'</p>':"")
+      +'<div class="today-buttons">'
+      +'<a class="button button-primary" href="'+u.url+'" target="_blank" rel="noopener noreferrer">去 B 站听这一课 ↗</a>'
       +(follow.done?action("next-stage","下一项"):action("follow-done","我已跟读完"))+'</div>'
       +'<form class="today-range" id="today-position"><label>可选：记下跟读位置<input type="text" name="position" maxlength="70" value="'+esc(follow.position||"")+'" placeholder="例如 06:20 或课本第 58 页"></label><button type="submit" class="button button-ghost">记到这里</button></form></div>';
   }
+  let adjusting=false,manualWords=false;
   function renderPlan(d){
     const {t}=exerciseState(d),u=unitsBy.get(d.unit);
-    return '<section class="panel today-plan"><h2>定好今天的计划</h2><p class="muted">选好课堂生词，其他任务会接着排好。</p>'
-      +'<div class="today-plan-line"><b>1 · 到期复习</b><span>'+d.review.length+' 个旧词'+(d.extraDue?'（其余 '+d.extraDue+' 个留在复习队列）':'')+'</span></div>'
-      +'<div class="today-plan-line"><b>2 · 课本生词</b><span>'+d.book.length+' 个词</span><div class="today-plan-setting">'+bookPicker(d)+'</div></div>'
+    const confirmed=hasUnit(d), words=suggestedWords(d), book=d.book.length?d.book:words;
+    const selected=book.slice(0,3).map(w=>esc(w.word)).join("、")+(book.length>3?"…":"");
+    const tasks=[d.review.length?d.review.length+" 个复习词":"",book.length?book.length+" 个课本词":"",d.teacher.length?d.teacher.length+" 个作业词":"","1 道语法题","1 道附录题","跟读 2 句","小测"].filter(Boolean).join(" · ");
+    const due=d.review.length+' 个旧词'+(d.extraDue?'（其余 '+d.extraDue+' 个留在复习队列）':'');
+    return '<section class="panel today-plan today-quick-plan">'+go("dashboard","← 回首页")
+      +'<h2>'+(!confirmed?"第一次来？选一下课本单元":"今天就学这些")+'</h2>'+unitPicker(d)
+      +(!confirmed?'<p class="muted">选一次就好，以后会记住。选好后就能开始。</p>':
+         '<div class="today-quick-preview"><strong>今天的安排</strong><p>'+esc(tasks)+'</p>'
+         +(selected?'<small>'+(words.length?"建议课本词：":"已选课本词：")+selected+'</small>':"")+'</div>'
+         +'<div class="today-plan-start">'+action("start",d.planned?"继续学习":"按这个计划开始",true)+'</div>')
+      +'<details id="today-plan-custom" '+(adjusting?"open":"")+'><summary>调整计划</summary>'
+      +'<div class="today-plan-line"><b>1 · 到期复习</b><span>'+due+'</span></div>'
+      +(confirmed?'<div class="today-plan-line"><b>2 · 课本生词</b><span>'+book.length+' 个词</span><div class="today-plan-setting">'+bookPicker(d)
+         +(!d.book.length?(d.skipBook?action("restore-book","带上建议的课本词"):words.length?action("skip-book","今天不加课本词"):""):"")+'</div></div>':"")
       +'<div class="today-plan-line"><b>3 · 老师词单</b><span>'+d.teacher.length+' 个词</span><div class="today-plan-setting">'+(d.teacher.length?'<p class="today-teacher-preview">'+d.teacher.slice(0,8).map(w=>esc(w.word)).join("、")+(d.teacher.length>8?"…":"")+'</p>':"")
-      +go("assignment",d.teacher.length?"调整词单":"去选老师布置的词")+'</div></div>'
-      +'<div class="today-plan-line"><b>4 · 语法</b><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></div>'
+      +go("assignment",d.teacher.length?"调整老师词单":"去选老师布置的词")+'</div></div>'
+      +(confirmed?'<div class="today-plan-line"><b>4 · 语法</b><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></div>'
       +'<div class="today-plan-line"><b>5 · 附录小练习</b><span>'+esc(appendixCardFor(d).title)+' · 1 题</span></div>'
-      +'<div class="today-plan-line"><b>6 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>'
-      +'<p class="muted today-quiz-hint">学完自动进入小测。</p><div class="today-plan-start">'+action("start",d.planned?"继续学习":"开始学习",true)+(!d.book.length||!d.teacher.length?'<small>没选词的项目这次会跳过。</small>':"")+'</div></section>';
+      +'<div class="today-plan-line"><b>6 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>':"")+'</details></section>';
+  }
+  function keepPlanDetails(){
+    adjusting=Boolean(root.querySelector("#today-plan-custom")?.open);
+    manualWords=Boolean(root.querySelector("#today-plan-custom .today-picker")?.open);
   }
   const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",follow:"跟读",quiz:"小测"};
   let peek=null;
@@ -387,6 +420,7 @@
   }
   function handleClick(e){
     const b=e.target.closest("[data-today-action]");if(!b)return;
+    keepPlanDetails();
     const cmd=b.dataset.todayAction,d=today(),w=wordsPhase.has(d.phase)?focusWord(d):null;
     if(cmd==="audio"||cmd==="speak"){
       const word=cmd==="audio"?b.dataset.text:w?.word;
@@ -405,16 +439,15 @@
         if(!peek){d.phase=target;d.lastActive=true;d.lastResult=null;}
       }
     }
-    if(cmd==="recommend"){
-      const {u,next}=labelCourse(d);
-      addWords(d,u.rows.slice(next,next+3));
-    }
+    if(cmd==="skip-book"||cmd==="restore-book")d.skipBook=cmd==="skip-book";
     if(cmd==="quiz-answer"||cmd==="quiz-forgot")postQuizAnswer(d,cmd==="quiz-forgot"?"":d.postQuiz?.deck[d.postQuiz.index]?.options?.[Number(b.dataset.opt)]);
     if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&allLearned(d)){
       if(d.postQuiz.index+1>=d.postQuiz.deck.length)d.postQuiz.complete=true;
       else d.postQuiz.index++;
     }
     if(cmd==="start"){
+      if(!hasUnit(d))return;
+      if(!d.planned)addWords(d,suggestedWords(d));
       d.planned=true;d.editing=false;d.lastActive=true;
     }
     if(cmd==="remove-book")d.book=d.book.filter(x=>canon(x.word)!==b.dataset.word||known(d.checks,b.dataset.word));
@@ -443,8 +476,10 @@
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("change",e=>{
+    keepPlanDetails();
     const el=e.target,d=today();
     if(el.id==="today-unit"&&unitsBy.has(el.value)){
+      data.preferredUnit=el.value;
       if(d.unit!==el.value){
         d.followByUnit||={};if(d.follow.unit===d.unit)d.followByUnit[d.unit]=d.follow;
         d.unit=el.value;d.follow=d.followByUnit[d.unit]||{};
@@ -463,6 +498,7 @@
   });
   root.addEventListener("submit",e=>{
     e.preventDefault();
+    keepPlanDetails();
     const d=today(), f=new FormData(e.target);
     if(e.target.id==="today-book-add"){
       const {u}=labelCourse(d), from=Number(f.get("from")), amount=Number(f.get("amount"));

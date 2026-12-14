@@ -75,3 +75,15 @@
 .today-quiz-misses {display:grid;gap:5px;padding-inline-start:21px}
 .today-quiz-misses b {overflow-wrap:anywhere}
 @media(max-width:570px){.today-task-nav {grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:9px}.today-task-nav button{min-height:43px}.today-task-nav b{font-size:12px}}
+
+.today-quick-plan > h2 {margin-block:12px 8px}
+.today-quick-plan > [data-nav=dashboard] {min-height:36px}
+.today-unit-choice {margin-block:10px}
+.today-unit-choice select {width:100%;text-overflow:ellipsis}
+.today-quick-preview {background:#eff6ee;border-radius:10px;padding:10px 12px;margin:10px 0}
+.today-quick-preview p {color:var(--study-ink);font-size:14px;margin:4px 0}
+.today-quick-preview small {color:var(--study-muted);line-height:1.5}
+#today-plan-custom {margin-top:13px}
+#today-plan-custom > summary {cursor:pointer;color:var(--study-green);font-weight:650;min-height:34px;padding-block:4px}
+.today-follow-steps {padding-inline-start:23px;line-height:1.7;margin-block:7px}
+.today-follow-bookmark {font-size:14px;color:var(--study-green)}

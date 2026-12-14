@@ -7,10 +7,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="沪上词境：基于 2027 上海初中英语考纲词汇手册的自然拼读背单词网站。">
   <title>沪上词境 · 上海中考词汇</title>
-  <link rel="stylesheet" href="styles.css?v=20261214-home-3">
+  <link rel="stylesheet" href="styles.css?v=20261214-welcome-4">
   <link rel="stylesheet" href="harbor.css?v=20261214-1">
-  <link rel="stylesheet" href="word-task.css?v=home-3">
-  <link rel="stylesheet" href="study-today.css?v=guided-3">
+  <link rel="stylesheet" href="word-task.css?v=welcome-4">
+  <link rel="stylesheet" href="study-today.css?v=welcome-4">
   <link rel="stylesheet" href="textbook.css?v=4">
   <link rel="stylesheet" href="grammar.css?v=3">
 </head>
@@ -51,32 +51,13 @@
         <div class="breadcrumb"><span>词汇学习</span><b>/</b><strong id="page-title">学习总览</strong></div>
         <div class="topbar-actions">
           <span id="today-label" class="today-label"></span>
-          <button class="button button-ghost" data-nav="plan">调整计划</button>
+          <button class="button button-ghost" data-nav="plan" id="legacy-plan-shortcut">词汇计划设置</button>
         </div>
       </header>
 
       <!-- 学习总览。 -->
       <section id="view-dashboard" class="view active">
         <div id="task-home" class="task-home" aria-label="今天的学习"></div>
-        <div class="hero">
-          <div class="hero-copy">
-            <span class="eyebrow">2027 SHANGHAI · ENGLISH VOCABULARY</span>
-            <h1>把每一个单词，<br>读成自己的。</h1>
-            <p>跟着考纲章节稳步前进，用自然拼读记住发音，<br class="desktop-only">在真实例句里理解词义。</p>
-            <div class="hero-actions">
-              <button id="hero-start" class="button button-lime">原词汇计划 · 开始练习 <span>→</span></button>
-              <button class="button hero-secondary" id="harbor-launch" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM5 13l7-10v10zm10-8 4 8h-4z"/></svg>沪上夜航 · 拼词挑战</button>
-              <button type="button" class="button button-ghost textbook-entry" data-nav="textbook">课本单元 · 听写</button>
-              <button type="button" class="button button-ghost textbook-entry" data-nav="grammar">上海中考 · 语法</button>
-            </div>
-          </div>
-          <div class="hero-word" aria-hidden="true">
-            <span class="hero-word-label">自然拼读示例</span>
-            <div class="hero-segments"><span>au</span><span>tumn</span></div>
-            <div class="hero-word-bottom"><strong>autumn</strong><span>/ˈɔːtəm/</span><em>n. 秋天</em></div>
-          </div>
-        </div>
-
         <div class="stats-grid">
           <article class="stat-card"><span>词库总量</span><strong id="stat-total">2940</strong><small>按原书保留单词与词组</small></article>
           <article class="stat-card"><span>自评认识</span><strong id="stat-known">0</strong><small>用本轮检查验证记忆</small></article>
@@ -90,6 +71,14 @@
           <p>每个词每天只计分一次，按真实日期计算。自评和切换模拟日不加分，答错或休息不扣分。</p>
         </details>
 
+        <details class="home-special panel">
+          <summary><strong>专项练习</strong><span>听写、语法、夜航和考纲词汇</span></summary>
+          <div class="home-special-tools">
+            <button type="button" class="button button-ghost textbook-entry" data-nav="textbook">课本听写</button>
+            <button type="button" class="button button-ghost textbook-entry" data-nav="grammar">语法练习</button>
+            <button type="button" class="button button-ghost" id="harbor-launch" aria-haspopup="dialog">沪上夜航</button>
+            <button type="button" class="button button-ghost" id="hero-start">原词汇计划 · 开始练习</button>
+          </div>
         <section class="content-section">
           <div class="section-heading chapter-heading">
             <div><span class="section-kicker">CHAPTERS</span><h2>按章节，循序渐进</h2></div>
@@ -104,6 +93,7 @@
           <div id="chapter-grid" class="chapter-grid"></div>
           <button type="button" id="chapter-expand" class="button button-ghost chapter-expand" aria-expanded="false" aria-controls="chapter-grid" hidden></button>
         </section>
+        </details>
 
       </section>
 
@@ -370,9 +360,9 @@
   <script src="grammar-audio.js?v=1"></script>
   <script src="grammar-interactive.js?v=2"></script>
   <script src="grammar.js?v=3"></script>
-  <script src="word-task.js?v=home-appendix-3"></script>
-  <script src="study-today.js?v=guided-3"></script>
-  <script src="app.js?v=20261214-home-3"></script>
+  <script src="word-task.js?v=welcome-4"></script>
+  <script src="study-today.js?v=welcome-4"></script>
+  <script src="app.js?v=20261214-welcome-4"></script>
   <script src="harbor-art.js?v=20261213-2"></script>
   <script src="harbor.js?v=20261214-1"></script>
 </body>

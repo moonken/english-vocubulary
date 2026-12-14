@@ -38,3 +38,8 @@
 .task-unit-picker {display:grid;gap:4px;font-size:13px;color:#345b45;max-width:min(460px,100%);margin:6px 0}
 .task-unit-picker select {max-width:100%;min-width:0;min-height:41px;background:#fff;color:#214437;border:1px solid #a5c0aa;border-radius:8px;padding:5px 8px;font:inherit}
 .task-cursor {margin-top:7px;padding:9px 10px;color:#325d48;background:#f0f7ef;border-left:3px solid #8db298;border-radius:7px;font-size:14px}
+
+.task-home-daily {padding:clamp(17px,3vw,29px);gap:12px}
+.task-home-daily h1 {font-size:clamp(25px,4vw,38px);line-height:1.18}
+.task-home-daily p {font-size:14px;max-width:34em}
+.task-home-daily > .button {min-height:48px}
