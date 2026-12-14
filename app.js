@@ -239,7 +239,7 @@ function navigate(view) {
   window.SHANGHAI_WORD_TASK?.leave();
   document.querySelectorAll(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach((element) => element.classList.toggle("active", element.dataset.nav === (view === "textbook" ? "wordbook" : view)));
-  const titles = { dashboard: "学习总览", plan: "我的计划", wordbook: "生词本", textbook: "课本单元词表", appendix: "附录专题", grammar: "上海中考英语语法", assignment: "老师布置的单词", daily: "我的 5 分钟", "study-today": "今日学习", study: "词汇学习" };
+  const titles = { dashboard: "学习总览", plan: "考纲词汇计划", wordbook: "生词本", textbook: "课本单元词表", appendix: "附录专题", grammar: "上海中考英语语法", assignment: "老师布置的单词", daily: "我的 5 分钟", "study-today": "今日学习", study: "词汇学习" };
   document.getElementById("page-title").textContent = titles[view] || "词汇学习";
   if (view === "dashboard") {renderDashboard();window.SHANGHAI_WORD_TASK?.home();}
   if (view === "plan") renderPlan();
@@ -273,7 +273,7 @@ function renderDashboard() {
 
   const canStart = studyDay && task.all.length;
   const idleLabel = studyDay ? "今日已完成" : "休息日";
-  document.getElementById("hero-start").innerHTML = canStart ? `${isSimulatedDay() ? "开始模拟日学习" : "原词汇计划 · 开始练习"} <span>→</span>` : idleLabel;
+  document.getElementById("hero-start").innerHTML = canStart ? `${isSimulatedDay() ? "开始模拟日学习" : "按考纲计划练习"} <span>→</span>` : idleLabel;
 }
 
 function renderChapters() {
@@ -333,7 +333,7 @@ function enterStudyCard() {
 function startToday() {
   const date = studyDate();
   if (!isStudyDay(date)) {
-    showToast("这一天不是学习日，可在「我的计划」中调整");
+    showToast("这一天不是学习日，可在「考纲词汇计划」中调整");
     return;
   }
   const task = getTodayTask();
