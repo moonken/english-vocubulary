@@ -103,11 +103,16 @@ with sync_playwright() as pw:
         click("sentence-said")
         draft=p.locator("#today-sentence-draft")
         expect(draft).to_be_visible()
+        example=p.locator(".today-write-example")
+        expect(example).to_be_visible()
+        expect(example).to_contain_text("I like running because it helps me relax.")
+        assert example.bounding_box()["y"] < draft.bounding_box()["y"]
+        example.get_by_role("button",name="听例句").click()
+        p.wait_for_timeout(300)
+        assert any("relax" in url for url in audio), audio
         draft.fill("I like skating because it is fun.")
         p.reload()
         expect(draft).to_have_value("I like skating because it is fun.")
-        expect(p.get_by_text("I like running because it helps me relax.",exact=True)).to_be_hidden()
-        p.get_by_text("写完再看参考",exact=True).click()
         expect(p.get_by_text("I like running because it helps me relax.",exact=True)).to_be_visible()
         click("sentence-done")
         expect(p.locator(".today-stage-label")).to_have_text("B 站课文跟读")

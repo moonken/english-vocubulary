@@ -129,8 +129,8 @@
       +'<div class="today-buttons">'+action("sentence-said","我说过了，去写一句",true)+'</div></section>';
     return head+'<section class="today-word today-sentence"><h3>2 / 2　再写一句</h3><p>'+esc(cue)+'</p>'
       +'<p class="today-sentence-frame" lang="en">'+esc(frame)+'</p>'
-      +'<label class="today-sentence-input">写你的句子（也可以写在纸上）<textarea id="today-sentence-draft" maxlength="240" rows="2" lang="en" spellcheck="false">'+esc(st.draft)+'</textarea></label>'
-      +'<details class="today-picker today-write-example"><summary>写完再看参考</summary><p lang="en">'+esc(model)+'</p><p>'+esc(modelZh)+'</p>'+listen(model,"听参考句")+'</details>'
+      +'<div class="today-picker today-write-example"><strong>例句</strong><p lang="en">'+esc(model)+'</p><p>'+esc(modelZh)+'</p>'+listen(model,"听例句")+'</div>'
+      +'<label class="today-sentence-input">照着例句，写你自己的句子（也可以写在纸上）<textarea id="today-sentence-draft" maxlength="240" rows="2" lang="en" spellcheck="false">'+esc(st.draft)+'</textarea></label>'
       +'<p class="muted">检查一下：句首大写了吗？有动词和句末标点吗？你的句子不用和参考句一样。</p>'
       +'<div class="today-buttons">'+action("sentence-done","我写好了，继续",true)+action("sentence-back","回去再听一遍")+'</div></section>';
   }
