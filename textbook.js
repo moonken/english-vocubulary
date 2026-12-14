@@ -141,7 +141,7 @@
       </div>
       <ol class="tb-words" aria-label="本单元词表">${list.map(w=>`<li><label class="tb-word-leading"><input type="checkbox" data-tb-pick="${w.id}" aria-label="选中 ${esc(w.word)} 参加听写" ${selection.has(w.id)?"checked":""}><div><strong lang="en">${esc(w.word)}</strong><span>${esc(w.gloss)}</span></div></label><div class="tb-word-actions"><button type="button" class="button button-ghost" data-tb-card="${w.id}" aria-label="${esc(w.word)} 拼读卡">拼读卡</button><button type="button" class="button button-ghost" data-tb-hear="${w.id}" aria-label="听 ${esc(w.word)}"><span aria-hidden="true">▷</span><span class="tb-hear-text"> 听</span></button></div></li>`).join("")}</ol>
       <dialog id="tb-card" class="tb-card" aria-labelledby="tb-card-title"></dialog>
-      <p class="muted tb-note">参考：${esc(books[book].source)}。中文为练习提示，发音为合成语音，非教材录音。</p>
+      <p class="muted tb-note">参考：${esc(books[book].source)}。中文为练习提示，词表和听写为合成语音，拼读卡整词发音来自有道，均非教材录音。</p>
     </div>`;
   }
 
@@ -156,7 +156,9 @@
     ]);
     const split = DATA.phonicsSpellings[hit.id] ? guideFor(hit).syllables.map(guideText)
       .map(x=>alias==="recognize" && canon(value)==="recognise"?x.replace("z","s"):x) : [value];
-    return {segments,split,ipa:hit.phonetic};
+    const chunks=DATA.phonicsSpellings[hit.id] ? guideFor(hit).syllables : [];
+    const aligned=chunks.length ? alignGuideIpa(hit,chunks) : [];
+    return {segments,split,ipa:hit.phonetic,parts:chunks.map((parts,i)=>({parts:parts.map(([t,k])=>[alias==="recognize"&&canon(value)==="recognise"?t.replace("z","s"):t,k]),ipa:aligned[i]?.ipa||""}))};
   }
   function phonicsGroups(word) {
     const exact=phonicsWord(word);
@@ -168,31 +170,100 @@
       return entry || {split:[part],segments:[],ipa:""};
     });
   }
-  function showCard(word, trigger) {
+  let sharedAudioSeq=0;
+  function stopSharedAudio(){
+    sharedAudioSeq++;
     stopAudio();
-    const dlg=root.querySelector("#tb-card");
-    if (!dlg || !word) return;
-    const groups=phonicsGroups(word.word);
-    const isCompound=["everyone","someone","anyone"].includes(canon(word.word));
-    const isPhrase=groups.length>1 && !isCompound;
-    const label=isPhrase?"词组跟读":isCompound?"复合词拆读":"自然拼读";
-    const tile=([letters,kind,sound])=>`<span class="tb-phonics-tile" data-kind="${esc(kind)}">
-      <b lang="en">${esc(letters)}</b><span>${sound?`/${esc(sound)}/`:"不发音"}</span></span>`;
-    dlg.innerHTML=`<div class="tb-card-top"><span class="section-kicker">${label} · UNIT ${unit+1}</span><button type="button" class="button button-ghost" data-tb-action="close-card" aria-label="关闭拼读卡">关闭</button></div>
-      <h2 id="tb-card-title" class="tb-card-word" lang="en">${esc(word.word)}</h2><p class="tb-card-gloss">${esc(word.gloss)}</p>
-      <div class="tb-phonics-groups">${groups.map(g=>`<section class="tb-phonics-group">
-        <p class="tb-phonics-split"><span lang="en">${g.split.map(esc).join('<span class="tb-split-dot" aria-hidden="true"> · </span>')}</span>${g.ipa?`<small>/${esc(g.ipa)}/</small>`:""}</p>
-        ${g.segments.length?`<div class="tb-phonics-tiles" aria-label="字母和对应音素">${g.segments.map(tile).join("")}</div>`:""}
-      </section>`).join("")}</div>
-      <p class="tb-card-tip">${isPhrase?"先看每个词的发音线索，再听整个词组。":isCompound?"先读两个组成部分，再把它们连起来。":"看字母组合和下面的音素，再听一遍整词。"} 发音为合成语音。</p>
-      <button class="button button-primary" type="button" data-tb-card-play="${word.id}">${isPhrase?"听整个词组":"听整词"}</button>
-      <p class="muted" data-tb-card-status role="status"></p>`;
-    openCard=dlg;
+    if(typeof stopPlayback==="function")stopPlayback();
+  }
+  async function playYoudao(word, status=()=>{}, onStart=()=>{}){
+    const text=pronounce(word).trim();
+    if(!text)return;
+    stopSharedAudio();
+    const token=sharedAudioSeq;
+    let started=false;
+    const say=s=>{if(token===sharedAudioSeq)status(s);};
+    say("正在载入有道发音…");
+    // Request Youdao only on an explicit audio-button click; no sample is rehosted.
+    const path="https://dict.youdao.com/dictvoice?audio="+encodeURIComponent(text)+"&type=1";
+    try{
+      await playAudio(path,11500,()=>{
+        if(!started){started=true;say("");onStart();}
+      });
+      say("");
+    }catch{
+      say("有道发音暂时无法播放，可以再点一次重试。");
+    }
+  }
+
+  function showPhonicsDeck(options){
+    const deck=options.words, trigger=options.trigger;
+    if(!deck?.length)return;
+    const dlg=options.dialog||document.getElementById("assignment-card")||document.createElement("dialog");
+    if(dlg.open)return;
+    if(!dlg.isConnected){dlg.id="assignment-card";dlg.className="tb-card";document.body.appendChild(dlg);}
+    const titleId=dlg.id+"-title";
+    dlg.setAttribute("aria-labelledby",titleId);
+    let index=Math.min(deck.length-1,Math.max(0,options.index||0));
+    function render(){
+      stopSharedAudio();
+      const word=deck[index], groups=phonicsGroups(word.word);
+      const quiet=groups.every(g=>!g.segments.length);
+      const isCompound=["everyone","someone","anyone"].includes(canon(word.word));
+      const label=groups.length>1&&!isCompound?"词组拆读":isCompound?"复合词拆读":"自然拼读";
+      const tile=([letters,kind,sound])=>`<span class="tb-phonics-tile" data-kind="${esc(kind)}"><b lang="en">${esc(letters)}</b><span>${sound?`/${esc(sound)}/`:"不发音"}</span></span>`;
+      const chunk=({parts,ipa})=>`<span class="phonics-chunk"><span class="phonics-letters">${parts.map(([t,k])=>`<span class="phonics-part" data-kind="${esc(k)}">${esc(t)}</span>`).join("")}</span><span class="phonics-ipa-part">${esc(ipa)}</span></span>`;
+      const line=g=>g.parts?.length?`<div class="tb-shared-syllables" lang="en" aria-label="音节和对应音标">${g.parts.map(chunk).join('<span class="phonics-cut" data-open aria-hidden="true"></span>')}</div>`
+        :`<p class="tb-phonics-split"><span lang="en">${g.split.map(esc).join(" · ")}</span>${g.ipa?`<small>/${esc(g.ipa)}/</small>`:""}</p>`;
+      dlg.innerHTML=`<div class="tb-card-top"><span class="section-kicker">${label} · ${index+1} / ${deck.length}</span><button type="button" class="button button-ghost" data-tb-action="close-card" data-deck-action="close" aria-label="关闭拼读卡">关闭</button></div>
+        <h2 id="${titleId}" tabindex="-1" class="tb-card-word" lang="en">${esc(word.word)}</h2><p class="tb-card-gloss">${esc(word.gloss??word.meaning??"")}</p>
+        <div class="tb-phonics-groups">${groups.map(g=>`<section class="tb-phonics-group">${line(g)}${g.segments.length?`<div class="tb-phonics-tiles" aria-label="字母和对应音素">${g.segments.map(tile).join("")}</div>`:""}</section>`).join("")}</div>
+        <p class="tb-card-tip">${quiet?"这个词暂没有已校对的拼读拆分，可以先听整词。":"先看音节和字母组合，再听整词，试着自己跟读。"} 发音来自有道。</p>
+        <div class="tb-deck-controls"><button type="button" class="button button-primary" data-tb-card-play="${word.id??index}" data-deck-action="play">♪ 听整词</button>
+        <button type="button" class="button button-ghost" data-deck-action="prev" ${index===0?"disabled":""}>上一词</button>
+        <button type="button" class="button button-ghost" data-deck-action="next">${index===deck.length-1?"完成":"下一词"}</button></div>
+        <p class="muted" data-tb-card-status role="status"></p>`;
+      options.onView?.(word);
+    }
+    dlg.onclick=e=>{
+      if(e.target===dlg){
+        const r=dlg.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+        return;
+      }
+      const action=e.target.closest("[data-deck-action]")?.dataset.deckAction;
+      if(!action)return;
+      e.stopPropagation();
+      if(action==="close"){dlg.close();return;}
+      if(action==="play"){
+        const status=dlg.querySelector("[data-tb-card-status]");
+        playYoudao(deck[index].word,s=>{if(status.isConnected)status.textContent=s;},()=>{
+          const pulse=dlg.querySelector(".tb-card-word");
+          if(pulse){pulse.classList.remove("tb-speaking");void pulse.offsetWidth;pulse.classList.add("tb-speaking");}
+        });
+        return;
+      }
+      if(action==="next"){
+        options.onAdvance?.(deck[index]);
+        if(index===deck.length-1){dlg.close();return;}
+        index++;
+      }
+      if(action==="prev"&&index>0)index--;
+      render();dlg.querySelector(".tb-card-word")?.focus({preventScroll:true});
+    };
     dlg.addEventListener("close",()=>{
-      if (openCard===dlg) { stopAudio(); openCard=null; }
-      if (trigger.isConnected && root.closest(".view").classList.contains("active")) trigger.focus({preventScroll:true});
+      stopSharedAudio();
+      dlg.onclick=null;
+      options.onClose?.();
+      if(trigger?.isConnected)trigger.focus({preventScroll:true});
     },{once:true});
-    dlg.showModal();
+    render();dlg.showModal();dlg.querySelector(".tb-card-word")?.focus({preventScroll:true});
+    return dlg;
+  }
+
+  function showCard(word, trigger) {
+    if(!word)return;
+    openCard=showPhonicsDeck({words:words(),index:word.id,trigger,dialog:root.querySelector("#tb-card"),onClose:()=>{openCard=null;}});
   }
 
   function start(mode, pool, useLimit, source = "") {
@@ -282,14 +353,6 @@
     if (!b) return;
     const d=b.dataset;
     if (d.tbCard!==undefined) showCard(words()[Number(d.tbCard)],b);
-    if (d.tbAction==="close-card") openCard?.close();
-    if (d.tbCardPlay!==undefined) {
-      const dialogue=openCard;
-      play(words()[Number(d.tbCardPlay)],dialogue.querySelector("[data-tb-card-status]"),()=>{
-        const pulse=dialogue.querySelector(".tb-card-word");
-        if (pulse) { pulse.classList.remove("tb-speaking"); void pulse.offsetWidth; pulse.classList.add("tb-speaking"); }
-      });
-    }
     if (d.tbAction==="pick-all") savePicked(new Set(words().map(w=>w.id)));
     if (d.tbAction==="pick-clear") savePicked(new Set());
     if (d.tbAction==="picked-start") {
@@ -319,5 +382,6 @@
     if (input?.value.trim()) answer(input.value.trim());
   });
 
+  window.SHANGHAI_PHONICS_DECK = {show:showPhonicsDeck,play:playYoudao,stop:stopSharedAudio};
   window.SHANGHAI_TEXTBOOK = {stopAudio,leave() { if (openCard?.open) openCard.close(); stopAudio(); },show() { if (!initialized) { catalog(); initialized=true; } }};
 })();
