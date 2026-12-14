@@ -32,6 +32,7 @@ with sync_playwright() as pw:
   expect(p.locator('#daily-content h2')).to_have_text('这 5 分钟，练完了')
   p.locator('#daily-content [data-nav=dashboard]').click()
   p.locator('#task-home [data-nav=study-today]').click()
+  p.locator('#today-plan-custom > summary').click()
   p.locator('#study-today-content [data-nav=assignment]').click()
   page=p.locator("#assignment-content")
   p.locator('[data-task-letter=a]').click()

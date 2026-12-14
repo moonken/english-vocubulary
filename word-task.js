@@ -159,7 +159,10 @@
   function renderHome(){
     syncBatch();
     const brief=window.SHANGHAI_STUDY_TODAY?.brief();
-    home.innerHTML='<div class="task-home-card task-home-daily"><div><h2>今日学习</h2><p>'+(brief?.started?(brief.done===brief.total?"今天的计划做完了。":"已完成 "+brief.done+" / "+brief.total+" 项 · "+(brief.remaining||"")):"先定好今天的计划，再一项项学。")+'</p></div><button type="button" class="button button-primary" data-nav="study-today">'+(brief?.started?"继续今日学习":"制定今日计划")+'</button></div>';
+    const finished=brief?.started&&brief.done===brief.total;
+    const label=finished?"看今天的结果":brief?.started?"继续今天的学习":"开始今天的学习";
+    const copy=finished?"今天的小测做完了。明天接着学。":brief?.started?"下一步："+(brief.remaining||"继续学习"):"跟着上海五四制六年级课本，学词、练语法、跟读，最后做个小测。";
+    home.innerHTML='<div class="task-home-card task-home-daily"><div><h1>今日学习</h1><p>'+esc(copy)+'</p></div><button type="button" class="button button-primary" data-nav="study-today">'+label+'</button></div>';
   }
   function renderMini(){
     const d=miniState(), i=d.i, u=chosenUnit(),miniWords=u.words;
