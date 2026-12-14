@@ -14,6 +14,7 @@ with sync_playwright() as pw:
         errors, audio = [], []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.route("https://dict.youdao.com/**",lambda route:(audio.append(route.request.url),route.abort()))
+        p.route("https://fanyi.baidu.com/**",lambda route:(audio.append(route.request.url),route.abort()))
         date = lambda day: p.clock.set_fixed_time(datetime(2026,12,day,3,tzinfo=timezone.utc))
         date(14)
         p.goto(base,wait_until="load")
@@ -44,7 +45,7 @@ with sync_playwright() as pw:
             return p.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",key)
         def same_card(word):
             expect(p.locator(".today-phonics")).to_have_attribute("aria-label",word)
-        expect(p.locator(".today-plan-line")).to_have_count(6)
+        expect(p.locator(".today-plan-line")).to_have_count(7)
         p.locator("#today-unit").select_option("6a-4")
         adjust()
         p.get_by_text("按课堂进度自选",exact=True).click()
@@ -52,7 +53,7 @@ with sync_playwright() as pw:
         click("start")
         expect(p.locator(".today-plan")).to_have_count(0)
         same_card("warm up")
-        expect(p.locator(".today-focus .study-title span")).to_have_text("1 / 5")
+        expect(p.locator(".today-focus .study-title span")).to_have_text("1 / 6")
         expect(p.locator(".today-task-nav [aria-current=step]")).to_have_attribute("data-stage","book")
         expect(p.locator(".today-task-nav [data-stage=quiz]")).to_be_disabled()
         p.locator(".today-task-nav [data-stage=review]").click()
@@ -70,7 +71,7 @@ with sync_playwright() as pw:
         click("favorite")
         expect(p.get_by_role("button",name="✓ 已收藏")).to_be_visible()
         click("edit")
-        expect(p.locator(".today-plan-line")).to_have_count(6)
+        expect(p.locator(".today-plan-line")).to_have_count(7)
         click("start")
         p.reload()
         same_card("ability")
@@ -94,6 +95,21 @@ with sync_playwright() as pw:
         p.reload()
         expect(p.locator(".today-feedback")).to_contain_text("went")
         click("appendix-next")
+        expect(p.locator(".today-stage-label")).to_have_text("每日两句")
+        expect(p.locator(".today-sentence-en")).to_have_text("Do you want to play badminton after school?")
+        p.get_by_role("button",name="听示范").click()
+        p.wait_for_timeout(300)
+        assert any("badminton" in url for url in audio), audio
+        click("sentence-said")
+        draft=p.locator("#today-sentence-draft")
+        expect(draft).to_be_visible()
+        draft.fill("I like skating because it is fun.")
+        p.reload()
+        expect(draft).to_have_value("I like skating because it is fun.")
+        expect(p.get_by_text("I like running because it helps me relax.",exact=True)).to_be_hidden()
+        p.get_by_text("写完再看参考",exact=True).click()
+        expect(p.get_by_text("I like running because it helps me relax.",exact=True)).to_be_visible()
+        click("sentence-done")
         expect(p.locator(".today-stage-label")).to_have_text("B 站课文跟读")
         expect(p.locator(".today-follow a")).to_have_attribute("href","https://www.bilibili.com/video/BV15x1eBYEez/?p=5")
         expect(p.locator(".today-follow-steps")).to_contain_text("第 60 页 · Sports fun")
@@ -124,6 +140,8 @@ with sync_playwright() as pw:
         assert state["words"]["ability"]["due"]=="2026-12-15"
         assert state["words"]["warm up"]["due"]=="2026-12-17"
         assert state["days"]["2026-12-14"]["follow"]["position"]=="06:20"
+        assert state["days"]["2026-12-14"]["sentence"]["complete"]
+        assert state["sentenceCursor"]["6a-4"]==1
         assert p.evaluate("localStorage.getItem('shanghai-vocab:v1:rewards')") is None
         date(15)
         p.reload()
@@ -131,6 +149,7 @@ with sync_playwright() as pw:
         adjust()
         expect(p.locator(".today-teacher-preview")).to_have_text("fly a kite、arrive")
         expect(p.locator(".today-plan-line",has_text="附录小练习")).to_contain_text("代词")
+        expect(p.locator(".today-plan-line",has_text="每日两句")).to_contain_text("运动前的提醒")
         click("skip-book")
         click("start")
         expect(p.locator("#today-answer input")).to_be_visible()
@@ -146,7 +165,7 @@ with sync_playwright() as pw:
         same_card("arrive")
         date(16)
         p.reload()
-        expect(p.locator(".today-plan-line")).to_have_count(6)
+        expect(p.locator(".today-plan-line")).to_have_count(7)
         click("start")
         same_card("arrive")
         assert not errors,errors
