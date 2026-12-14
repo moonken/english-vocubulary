@@ -159,8 +159,9 @@
   function renderHome(){
     syncBatch();
     const d=miniState(), count=data.selected.length,u=chosenUnit();
-    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>'+esc(u.label)+' · 约 5 分钟</h2><p>听 3 个词，拼 1 句，做 2 小题。</p>'+unitPicker()+'</div><button type="button" class="button button-primary" data-nav="daily">'+(d.i>=miniTotal?"再练本单元":d.i?"继续上次的位置":"开始这 5 分钟")+'</button></div>'
-      +'<div class="task-home-card"><div><span class="section-kicker">老师布置的单词</span><h2>'+(count?"我的作业词单 · "+count+" 个":"先选今天要背的词")+'</h2><p>按字母找词，带着选好的这组词去夜航。</p></div><button type="button" class="button button-ghost" data-nav="assignment">'+(count?"打开我的词单":"去选单词")+'</button></div>';
+    const brief=window.SHANGHAI_STUDY_TODAY?.brief();
+    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>今日学习 · 五项清单</h2><p>'+(brief?.started?(brief.done===5?"今天五项都做完了。":"已完成 "+brief.done+" / 5 项 · "+(brief.remaining||"")):"旧词复习、课本生词、老师词单、语法和跟读。")+'</p></div><div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">'+(brief?.started?"继续今日学习":"开始今日学习")+'</button><button type="button" class="button button-ghost" data-nav="daily">五分钟试学</button></div></div>'
+      +'<div class="task-home-card"><div><span class="section-kicker">老师布置的单词</span><h2>'+(count?"我的作业词单 · "+count+" 个":"先选今天要背的词")+'</h2><p>连续选词、夜航或听写，第二天能接着背。</p></div><button type="button" class="button button-ghost" data-nav="assignment">'+(count?"打开我的词单":"去选单词")+'</button></div>';
   }
   function renderMini(){
     const d=miniState(), i=d.i, u=chosenUnit(),miniWords=u.words;
@@ -240,7 +241,7 @@
     syncBatch();
     root.innerHTML='<div class="task-layout"><section class="panel task-panel"><div id="task-selected">'+selectionBox()+'</div>'
       +'<p class="task-message" role="status">'+esc(notice)+'</p><p class="task-audio-status muted" role="status"></p></section>'
-      +'<section class="panel task-panel task-library"><h2>选今天要背的单词</h2><div class="task-pick-line"><label>词库<select id="task-catalog"><option value="book" '+(catalog==="book"?"selected":"")+'>六年级课本词汇 A–Z</option><option value="exam" '+(catalog==="exam"?"selected":"")+'>中考词库 A–Z</option></select></label>'
+      +'<section class="panel task-panel task-library"><h2>选今天要背的单词</h2><p class="muted"><button type="button" class="button button-ghost" data-nav="study-today">回今日学习</button></p><div class="task-pick-line"><label>词库<select id="task-catalog"><option value="book" '+(catalog==="book"?"selected":"")+'>六年级课本词汇 A–Z</option><option value="exam" '+(catalog==="exam"?"selected":"")+'>中考词库 A–Z</option></select></label>'
       +'<label>找单词<input type="search" id="task-filter" value="'+esc(filter)+'" placeholder="搜英文或中文"></label></div>'
       +'<div id="task-letter" class="task-letter" role="group" aria-label="按字母筛选"></div><details class="task-insert" '+(rangeStart?"open":"")+' id="task-range"><summary>老师按顺序布置？一次选一段</summary>'
       +'<form id="task-range-form" class="task-pick-line"><label>从哪个词开始<input id="task-range-word" required value="'+esc(rangeStart)+'" placeholder="输入起点词"></label><label>今天背几个<input type="number" id="task-range-size" value="'+(Number(data.size)||10)+'" min="1" max="100" required></label><button class="button button-ghost" type="submit">加入这段</button><button class="button button-ghost" type="submit" data-replace="1">用这段换词单</button></form></details>'
@@ -288,7 +289,7 @@
     window.SHANGHAI_HARBOR?.openAssigned(rows.map(w=>({...w,letters:plain(w.word)})),{
       audio:(w,status)=>window.SHANGHAI_PHONICS_DECK?.play(w.word,status),
       stop:()=>{cancel();window.SHANGHAI_PHONICS_DECK?.stop();},
-      solved:(w,independent)=>{replayed.add(normalize(w.word));markPracticed(w,independent?"own":"assisted");save();},
+      solved:(w,independent)=>{replayed.add(normalize(w.word));markPracticed(w,independent?"ferry-own":"ferry-assisted");save();},
       remaining:()=>selected().filter(needs).length,
       next:()=>sail(all,replayed),
       closed:()=>{catalogUI();renderHome();}
@@ -404,10 +405,23 @@
         const acceptable=[w.word,...(Array.isArray(w.alt)?w.alt:typeof w.alt==="string"?[w.alt]:[])];
         const correct=acceptable.some(s=>normalize(s)===v);
         q.feedback=correct?"ok":"no";if(correct)q.right++;else if(!q.wrong.includes(normalize(w.word)))q.wrong.push(normalize(w.word));
-        markPracticed(w,correct?"own":"assisted");save();quizUI();
+        markPracticed(w,correct?"quiz-own":"quiz-missed");save();quizUI();
       }
     });
     renderHome();
   }
-  window.SHANGHAI_WORD_TASK={init,open,daily:openMini,home:renderHome,leave:cancel};
+  function dailyBridge(){
+    syncBatch();
+    const marks=today();
+    const words=selected().map(w=>({...w,proof:knownMark(marks,normalize(w.word))}));
+    const count=activeBatch()?.size||words.length||null;
+    return {words,count,unit:dailyId};
+  }
+  function knownMark(marks,k){return Object.hasOwn(marks,k)?marks[k]:null;}
+  function dailyPractice(word,right){
+    const w=selected().find(x=>normalize(x.word)===normalize(word.word));
+    if(!w)return;
+    markPracticed(w,right?"daily-own":"daily-missed");save();
+  }
+  window.SHANGHAI_WORD_TASK={init,open,daily:openMini,home:renderHome,leave:cancel,dailyBridge,dailyPractice};
 })();
