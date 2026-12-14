@@ -63,7 +63,7 @@
 .app-shell:has(#view-study-today.active.today-focus) > .sidebar {display:none}
 .app-shell:has(#view-study-today.active.today-focus) > .main-content {margin-inline:auto;max-width:1280px}
 
-.today-task-nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.today-task-nav {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0 0 14px}
 .today-task-nav button {display:grid;gap:2px;min-height:48px;padding:5px 4px;border:1px solid var(--study-rule);border-radius:9px;background:#fcfdfb;color:var(--study-ink);font:inherit;text-align:center}
 .today-task-nav button[aria-current] {background:#e0eee2;border-color:#559071}
 .today-task-nav button:disabled {opacity:.68;cursor:default}
@@ -87,3 +87,12 @@
 #today-plan-custom > summary {cursor:pointer;color:var(--study-green);font-weight:650;min-height:34px;padding-block:4px}
 .today-follow-steps {padding-inline-start:23px;line-height:1.7;margin-block:7px}
 .today-follow-bookmark {font-size:14px;color:var(--study-green)}
+
+.today-sentence {display:grid;gap:8px;padding:clamp(14px,3vw,23px)}
+.today-sentence-en,.today-sentence-frame {font-size:clamp(18px,3.2vw,23px);line-height:1.45;color:var(--study-ink);overflow-wrap:anywhere}
+.today-sentence-frame {padding:10px;border-radius:8px;background:#e8f2e7}
+.today-sentence-input {display:grid;gap:5px;font-size:14px;color:var(--study-muted)}
+.today-sentence-input textarea {width:100%;min-height:64px;resize:vertical;padding:8px 10px;border:1px solid #a2beac;border-radius:8px;background:white;color:var(--study-ink);font:inherit;font-size:16px}
+.today-sentence-input textarea:focus-visible {outline:3px solid #37775a;outline-offset:2px}
+.today-write-example {background:#fff}
+.today-write-example .button {margin:7px 0 2px}

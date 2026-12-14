@@ -13,7 +13,7 @@
   let data;
   try{data=JSON.parse(localStorage.getItem(key));}catch{}
   if(!data||typeof data!=="object"||Array.isArray(data))data={};
-  data.days||={};data.words||={};data.cursor||={};data.favorites||={};data.appendixCursor||=0;
+  data.days||={};data.words||={};data.cursor||={};data.favorites||={};data.appendixCursor||=0;data.sentenceCursor||={};
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(data));}catch{}};
   const times={"6a":["22:30","22:57","28:57","25:42","25:34","26:38"],"6b":["26:09","25:26","25:38","25:26","26:57","30:14"]};
   // Printed Reading pages checked against the two Shanghai Education Press contents pages.
@@ -31,8 +31,8 @@
     duration:times[b.id][i],reading:readings[b.id][i]
   })));
   const unitsBy=new Map(units.map(u=>[u.id,u]));
-  const order=["review","book","teacher","grammar","appendix","follow"];
-  const labels={review:"到期复习",book:"课本生词",teacher:"老师指定的词",grammar:"一个语法点",appendix:"附录小练习",follow:"B 站课文跟读"};
+  const order=["review","book","teacher","grammar","appendix","sentence","follow"];
+  const labels={review:"到期复习",book:"课本生词",teacher:"老师指定的词",grammar:"一个语法点",appendix:"附录小练习",sentence:"每日两句",follow:"B 站课文跟读"};
   const wordsPhase=new Set(order.slice(0,3));
   const grammar=window.GRAMMAR_TOPICS||[];
   const gramBy=new Map(grammar.map(t=>[t.id,t]));
@@ -106,6 +106,34 @@
     const t=gramBy.get(g.id||defaultTopic(d.unit));
     return {t,q:t?.questions?.[g.index||0]};
   }
+  function sentenceState(d){
+    const previous=d.sentence;
+    if(previous?.complete||previous?.unit===d.unit)return previous;
+    d.sentenceByUnit||={};
+    if(previous?.unit)d.sentenceByUnit[previous.unit]=previous;
+    return d.sentence=d.sentenceByUnit[d.unit]||{unit:d.unit,index:data.sentenceCursor[d.unit]||0,said:false,draft:""};
+  }
+  function sentenceLesson(d){
+    const st=sentenceState(d);
+    const lessons=window.SHANGHAI_DAILY_SENTENCES[st.unit||d.unit];
+    return lessons[(st.index||0)%lessons.length];
+  }
+  function sentenceCard(d){
+    const st=sentenceState(d),[scene,spoken,spokenZh,cue,frame,model,modelZh]=sentenceLesson(d);
+    const listen=(text,label)=>'<button type="button" class="button button-ghost sentence-button" data-hear-appendix="'+esc(text)+'" data-appendix-audio-label="'+label+'" aria-pressed="false">'+label+'</button>';
+    const stage=["先说完整句","加一个细节","用在真实情境里"][(st.index||0)%3];
+    const head='<span class="section-kicker">每日两句 · '+stage+'</span><h2 id="today-stage-title" tabindex="-1">'+esc(scene)+'</h2>';
+    if(!st.said)return head+'<section class="today-word today-sentence"><h3>1 / 2　先说一句</h3>'
+      +'<p class="today-sentence-en" lang="en">'+esc(spoken)+'</p><p>'+esc(spokenZh)+'</p>'
+      +'<div class="today-buttons">'+listen(spoken,"听示范")+'</div><p class="muted">听一遍，开口说一遍。也可以换一个词，说成自己的话。</p>'
+      +'<div class="today-buttons">'+action("sentence-said","我说过了，去写一句",true)+'</div></section>';
+    return head+'<section class="today-word today-sentence"><h3>2 / 2　再写一句</h3><p>'+esc(cue)+'</p>'
+      +'<p class="today-sentence-frame" lang="en">'+esc(frame)+'</p>'
+      +'<label class="today-sentence-input">写你的句子（也可以写在纸上）<textarea id="today-sentence-draft" maxlength="240" rows="2" lang="en" spellcheck="false">'+esc(st.draft)+'</textarea></label>'
+      +'<details class="today-picker today-write-example"><summary>写完再看参考</summary><p lang="en">'+esc(model)+'</p><p>'+esc(modelZh)+'</p>'+listen(model,"听参考句")+'</details>'
+      +'<p class="muted">检查一下：句首大写了吗？有动词和句末标点吗？你的句子不用和参考句一样。</p>'
+      +'<div class="today-buttons">'+action("sentence-done","我写好了，继续",true)+action("sentence-back","回去再听一遍")+'</div></section>';
+  }
   function today(){
     const date=dayKey();
     if(!unitsBy.has(data.preferredUnit)){
@@ -123,10 +151,11 @@
         d.carryTeacher=(prev.teacher||[]).filter(w=>!known(prev.checks,canon(w.word)));
         if(!prev.grammar?.complete&&prev.grammar?.id)d.grammar={id:prev.grammar.id,index:prev.grammar.index||0};
         if(prev.appendix&&!prev.appendix.complete)d.appendix={...prev.appendix};
+        if(prev.sentence&&!prev.sentence.complete&&prev.sentence.unit===d.unit)d.sentence={...prev.sentence};
         if(prev.follow?.position)d.follow={position:prev.follow.position,unit:prev.follow.unit||prev.unit};
         if(order.includes(prev.phase)&&prev.lastActive!==false){
           // Resume unfinished assigned work, without treating a new day as a completed old task.
-          const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="appendix"?Boolean(d.appendix):prev.phase==="follow"?!prev.follow?.done:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
+          const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="appendix"?Boolean(d.appendix):prev.phase==="sentence"?Boolean(d.sentence):prev.phase==="follow"?!prev.follow?.done:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
           if(still)d.phase=prev.phase;
         }
         for(const [k,v] of Object.entries(prev.seen||{}))if(!known(prev.checks,k))d.seen[k]=v;
@@ -136,6 +165,9 @@
       for(const old of Object.keys(data.days).sort().slice(0,-45))delete data.days[old];
     }
     d.appendix||={sequence:data.appendixCursor};
+    // An in-flight or submitted quiz from the previous release should remain where it was.
+    if(!d.sentence&&d.postQuiz)d.sentence={unit:d.unit,index:0,complete:true,legacy:true};
+    sentenceState(d);
     const ass=lesson();
     if(!d.planned||d.editing)d.teacher=unique([...(d.carryTeacher||[]),...ass.words]);
     d.teacherCount=ass.count;
@@ -168,6 +200,7 @@
   function done(d,phase){
     if(phase==="grammar")return Boolean(d.grammar.complete);
     if(phase==="appendix")return Boolean(d.appendix.complete);
+    if(phase==="sentence")return Boolean(d.sentence?.complete);
     if(phase==="follow")return Boolean(d.follow.done);
     const [good,total]=count(d,phase);
     return (phase==="review"||total>0||d.planned)&&good===total;
@@ -286,7 +319,7 @@
     const {t}=exerciseState(d),u=unitsBy.get(d.unit);
     const confirmed=hasUnit(d), words=suggestedWords(d), book=d.book.length?d.book:words;
     const selected=book.slice(0,3).map(w=>esc(w.word)).join("、")+(book.length>3?"…":"");
-    const tasks=[d.review.length?d.review.length+" 个复习词":"",book.length?book.length+" 个课本词":"",d.teacher.length?d.teacher.length+" 个作业词":"","1 道语法题","1 道附录题","跟读 2 句","小测"].filter(Boolean).join(" · ");
+    const tasks=[d.review.length?d.review.length+" 个复习词":"",book.length?book.length+" 个课本词":"",d.teacher.length?d.teacher.length+" 个作业词":"","1 道语法题","1 道附录题","说写各 1 句","跟读 2 句","小测"].filter(Boolean).join(" · ");
     const due=d.review.length+' 个旧词'+(d.extraDue?'（其余 '+d.extraDue+' 个留在复习队列）':'');
     return '<section class="panel today-plan today-quick-plan">'+go("dashboard","← 回首页")
       +'<h2>'+(!confirmed?"第一次来？选一下课本单元":"今天就学这些")+'</h2>'+unitPicker(d)
@@ -302,13 +335,14 @@
       +go("assignment",d.teacher.length?"调整老师词单":"去选老师布置的词")+'</div></div>'
       +(confirmed?'<div class="today-plan-line"><b>4 · 语法</b><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></div>'
       +'<div class="today-plan-line"><b>5 · 附录小练习</b><span>'+esc(appendixCardFor(d).title)+' · 1 题</span></div>'
-      +'<div class="today-plan-line"><b>6 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>':"")+'</details></section>';
+      +'<div class="today-plan-line"><b>6 · 每日两句</b><span>'+esc(sentenceLesson(d)[0])+' · 一说一写</span></div>'
+      +'<div class="today-plan-line"><b>7 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>':"")+'</details></section>';
   }
   function keepPlanDetails(){
     adjusting=Boolean(root.querySelector("#today-plan-custom")?.open);
     manualWords=Boolean(root.querySelector("#today-plan-custom .today-picker")?.open);
   }
-  const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",follow:"跟读",quiz:"小测"};
+  const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",sentence:"两句",follow:"跟读",quiz:"小测"};
   let peek=null;
   const allLearned=d=>order.every(x=>done(d,x));
   function taskNavigation(d,phase){
@@ -369,8 +403,8 @@
     const w=!peek&&!inQuiz&&wordsPhase.has(d.phase)?focusWord(d):null;
     const showingWord=w&&d.phase!=="review"&&!known(d.seen,canon(w.word))?.recall;
     const keys=new Set([...d.review,...d.book,...d.teacher].map(x=>canon(x.word)));
-    const n=[...keys].filter(k=>known(d.checks,k)).length+Number(done(d,"grammar"))+Number(done(d,"appendix"))+Number(done(d,"follow"));
-    const total=inQuiz?z.deck.length:keys.size+3;
+    const n=[...keys].filter(k=>known(d.checks,k)).length+Number(done(d,"grammar"))+Number(done(d,"appendix"))+Number(done(d,"sentence"))+Number(done(d,"follow"));
+    const total=inQuiz?z.deck.length:keys.size+order.length-wordsPhase.size;
     const position=inQuiz?Math.min(z.index+1,total):Math.min(n+1,total);
     const header='<header class="study-header today-focus-header">'+action("edit","← 返回计划")+'<div class="study-round"><div class="study-title"><strong>'+(inQuiz?"今日小测":"今日学习计划")+'</strong><span>'+position+' / '+total+'</span></div><div class="study-progress" role="progressbar" aria-label="当前进度" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+position+'"><i style="width:'+100*position/total+'%"></i></div></div>'
       +(showingWord?action("favorite",state.wordbook.includes(detailId(w))?"✓ 已收藏":"＋ 生词本",false,'aria-pressed="'+state.wordbook.includes(detailId(w))+'"'):"<span></span>")+'</header>';
@@ -379,7 +413,7 @@
     const peekContent=peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+'</div>':"";
     root.innerHTML=header+taskNavigation(d,phase)+(!inQuiz?'<p class="today-stage-label">'+labels[phase]+'</p>':"")+feedback
       +(peek||inQuiz?'<section class="panel study-main today-single">'+(peek?peekContent:postQuizCard(d))+'</section>'
-      :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):d.phase==="appendix"?appendixCard(d):followCard(d))+'</section>');
+      :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):d.phase==="appendix"?appendixCard(d):d.phase==="sentence"?sentenceCard(d):followCard(d))+'</section>');
   }
   function addWords(d,items){
     d.book=unique([...d.book,...items]);save();
@@ -469,12 +503,27 @@
       data.appendixCursor=Math.max(data.appendixCursor,d.appendix.sequence+1);
       d.lastResult=null;
     }
+    if(d.phase==="sentence"&&!done(d,"sentence")){
+      const st=sentenceState(d);
+      if(cmd==="sentence-said")st.said=true;
+      if(cmd==="sentence-back")st.said=false;
+      if(cmd==="sentence-done"&&st.said){
+        st.complete=true;
+        data.sentenceCursor[st.unit]=Math.max(data.sentenceCursor[st.unit]||0,st.index+1);
+        d.lastResult=null;
+      }
+    }
     if(cmd==="follow-done"){const position=root.querySelector("#today-position input")?.value.trim();d.follow={...d.follow,unit:d.unit,position,done:true};d.lastResult=null;}
     save();render();
     if(cmd==="recall")root.querySelector("#today-answer input")?.focus({preventScroll:true});
-    if(["start","edit","familiar","unfamiliar","forgot","follow-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
+    if(["start","edit","familiar","unfamiliar","forgot","follow-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
   }
   root.addEventListener("click",handleClick);
+  root.addEventListener("input",e=>{
+    if(e.target.id!=="today-sentence-draft")return;
+    const d=today(),st=sentenceState(d);
+    if(!st.complete){st.draft=e.target.value.slice(0,240);save();}
+  });
   root.addEventListener("change",e=>{
     keepPlanDetails();
     const el=e.target,d=today();
