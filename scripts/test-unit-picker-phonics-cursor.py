@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     route.fulfill(status=200,content_type="audio/mpeg",body=src.read_bytes())
    ctx.route("https://dict.youdao.com/dictvoice?*",by_youd)
   p.goto(base,wait_until="load",timeout=90000)
-  p.locator('#task-home [data-nav=daily]').click()
+  p.goto(base+'#daily',wait_until='load')
   pick=p.locator("#daily-content [data-daily-unit]")
   assert pick.locator("option").count()==12
   for v in ("6a-1","6a-2","6a-3","6a-5","6a-6","6b-1","6b-2","6b-3","6b-4","6b-5","6b-6","6a-4"):

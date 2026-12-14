@@ -62,3 +62,16 @@
 /* Hide other routes only while a card is active. */
 .app-shell:has(#view-study-today.active.today-focus) > .sidebar {display:none}
 .app-shell:has(#view-study-today.active.today-focus) > .main-content {margin-inline:auto;max-width:1280px}
+
+.today-task-nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.today-task-nav button {display:grid;gap:2px;min-height:48px;padding:5px 4px;border:1px solid var(--study-rule);border-radius:9px;background:#fcfdfb;color:var(--study-ink);font:inherit;text-align:center}
+.today-task-nav button[aria-current] {background:#e0eee2;border-color:#559071}
+.today-task-nav button:disabled {opacity:.68;cursor:default}
+.today-task-nav b {font-size:13px;white-space:nowrap}
+.today-task-nav small {font-size:11px;line-height:1.15;color:var(--study-muted)}
+.today-suggestion {display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;border-radius:9px;background:#eef6eb;padding:6px 9px;color:var(--study-green);font-size:13px}
+.today-suggestion .button {min-height:36px}
+.today-quiz-hint {font-size:13px;color:var(--study-muted)}
+.today-quiz-misses {display:grid;gap:5px;padding-inline-start:21px}
+.today-quiz-misses b {overflow-wrap:anywhere}
+@media(max-width:570px){.today-task-nav {grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:9px}.today-task-nav button{min-height:43px}.today-task-nav b{font-size:12px}}

@@ -1,10 +1,9 @@
-.task-home {display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-bottom:14px}
+.task-home {margin-bottom:14px}
 .task-home-card {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;min-width:0;padding:13px 16px;border:1px solid #d4e6dc;background:#fafcf8;border-radius:14px}
 .task-home-daily {background:#edf6e8;border-color:#c5dec8}
 .task-home-card h2 {font-size:clamp(17px,2vw,22px);line-height:1.25;margin-top:3px}
 .task-home-card p,.task-panel p {line-height:1.55;margin-top:4px}
 .task-home-card p {font-size:13px;color:#4e6659}
-.task-dashboard-lower {grid-template-columns:minmax(0,1fr)}
 .task-layout {display:grid;gap:13px}
 .task-panel {min-width:0;padding:clamp(12px,2.4vw,23px);display:grid;gap:8px}
 .task-panel>h2,.task-panel h2 {font-size:clamp(19px,3vw,25px);overflow-wrap:anywhere}
@@ -34,7 +33,7 @@
 .task-audio {justify-self:start}
 #task-answer {display:flex;align-items:end;flex-wrap:wrap;gap:8px}
 #view-assignment :is(button,input,summary,select,textarea):focus-visible,#view-daily button:focus-visible {outline:3px solid #32775a;outline-offset:2px}
-@media(max-width:680px){.task-home {grid-template-columns:1fr;gap:7px}.task-home-card{padding:10px 12px}.task-home-card .button{min-height:42px}}
+@media(max-width:680px){.task-home-card{padding:10px 12px}.task-home-card .button{min-height:42px}}
 .task-assembled {padding:9px 11px;min-height:43px;background:#f2f8f2;border:1px dashed #a0baa7;border-radius:8px;color:#315a46}
 .task-unit-picker {display:grid;gap:4px;font-size:13px;color:#345b45;max-width:min(460px,100%);margin:6px 0}
 .task-unit-picker select {max-width:100%;min-width:0;min-height:41px;background:#fff;color:#214437;border:1px solid #a5c0aa;border-radius:8px;padding:5px 8px;font:inherit}

@@ -266,35 +266,14 @@ function renderDashboard() {
   document.getElementById("stat-due").textContent = dueCount;
   document.getElementById("stat-wordbook").textContent = state.wordbook.length;
   document.getElementById("nav-wordbook-count").textContent = state.wordbook.length;
-  document.getElementById("today-date-chip").textContent = isSimulatedDay() ? `模拟 ${shortDate(date)}` : shortDate(date);
   const studyDay = isStudyDay(date);
-  document.getElementById("today-count").textContent = task.all.length ? `${task.all.length} 词`
-    : studyDay ? "已全部学完" : "休息日";
   const realLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long" }).format(new Date());
   document.getElementById("today-label").textContent = isSimulatedDay() ? `${realLabel} · 模拟 ${shortDate(date)}` : realLabel;
-  const heading = document.getElementById("today-heading");
-  if (heading) heading.textContent = isSimulatedDay() ? "模拟日词单" : "今天的词单";
-
   renderChapters();
-
-  const preview = task.all;
-  const list = document.getElementById("today-word-list");
-  if (!preview.length) {
-    const allLearned = WORDS.every((word) => state.known.has(word.id) || state.progress[word.id]);
-    const emptyCopy = !studyDay
-      ? `<h3>今天是休息日</h3><p>可在「我的计划」里调整学习日。</p>`
-      : allLearned
-        ? `<h3>词库新词已全部学过</h3><p>去生词本做专项复习，或再练一遍已学词汇。</p>`
-        : `<h3>这一轮已完成</h3><p>当前没有到期复习词，也没有剩余新词。</p>`;
-    list.innerHTML = `<div class="empty-state" style="padding:28px 12px;border-style:solid;background:#fafbf7"><span class="empty-icon">◷</span>${emptyCopy}</div>`;
-  } else {
-    list.innerHTML = preview.map((word, index) => `<div class="today-word-row"><span class="today-word-no">${String(index + 1).padStart(2, "0")}</span><div class="today-word-main"><strong>${escapeHtml(word.word)}</strong>${phoneticBadge(word, "today-word-ipa")}</div><span class="today-word-meaning">${escapeHtml(word.meaning)}</span><button class="mini-play" data-play-word="${word.id}" aria-label="播放 ${escapeHtml(word.word)}">听</button></div>`).join("");
-  }
 
   const canStart = studyDay && task.all.length;
   const idleLabel = studyDay ? "今日已完成" : "休息日";
   document.getElementById("hero-start").innerHTML = canStart ? `${isSimulatedDay() ? "开始模拟日学习" : "原词汇计划 · 开始练习"} <span>→</span>` : idleLabel;
-  document.getElementById("today-start").innerHTML = canStart ? `${isSimulatedDay() ? "进入模拟日学习" : "进入今日学习"} <span>→</span>` : idleLabel;
 }
 
 function renderChapters() {
@@ -1268,7 +1247,6 @@ function bindEvents() {
     renderChapters();
   });
   document.getElementById("hero-start").addEventListener("click", startToday);
-  document.getElementById("today-start").addEventListener("click", startToday);
   document.getElementById("study-back").addEventListener("click", () => navigate("dashboard"));
   document.getElementById("play-word").addEventListener("click", playGuidedWord);
   document.getElementById("grade-unknown").addEventListener("click", () => gradeCurrent(false));
