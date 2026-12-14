@@ -100,12 +100,32 @@
     speechSynthesis.speak(u);
   }
 
+  const followSeries="https://www.bilibili.com/video/BV15x1eBYEez/";
+  // Bilibili source: Starter is P1, followed by the six textbook units in order.
+  const followUnits=[
+    ["校园生活","22:30"],["家庭纽带","22:57"],["食物","28:57"],
+    ["体育","25:42"],["动物和我们","25:34"],["环游中国","26:38"]
+  ];
+  function followCard() {
+    const follow=books[book].id==="6a" ? followUnits[unit] : null;
+    if (!follow) return "";
+    return `<section class="tb-follow" aria-label="本单元课文跟读">
+      <div><strong>课文跟读 · ${follow[0]} <span>${follow[1]}</span></strong>
+        <small>视频来源：B 站 · 柔软时光RRSG</small></div>
+      <div class="tb-follow-links">
+        <a class="button button-ghost" data-tb-follow-primary href="${followSeries}?p=${unit+2}" target="_blank" rel="noopener noreferrer" aria-label="在 B 站打开 Unit ${unit+1} ${follow[0]}">去 B 站看本单元 ↗</a>
+        <a href="${followSeries}?p=1" target="_blank" rel="noopener noreferrer">Starter</a>
+        <a href="${followSeries}" target="_blank" rel="noopener noreferrer">全册目录</a>
+      </div></section>`;
+  }
+
   function catalog() {
     const list = words(), selection = picked(), {wrong=[],last} = stats();
     root.innerHTML = `<div class="panel tb-catalog">
       <div class="tb-picker"><label>册别<select data-tb-picker="book">${books.map((b,i)=>`<option value="${i}" ${i===book?"selected":""}>${esc(b.label)}</option>`).join("")}</select></label>
       <label>单元<select data-tb-picker="unit">${books[book].units.map((u,i)=>`<option value="${i}" ${i===unit?"selected":""}>Unit ${i+1} · ${esc(u.title)}</option>`).join("")}</select></label></div>
       <div class="tb-unit"><div><span class="section-kicker">UNIT ${String(unit+1).padStart(2,"0")}</span><h2>${esc(current().title)}</h2><p class="muted">${list.length} 个词条 · 按课本词表顺序${last ? " · 上次 "+modes[last.mode]+" "+last.right+"/"+last.total : ""}</p></div></div>
+      ${followCard()}
       <div class="tb-actions" aria-label="开始测验">
         <label class="tb-size">题量<select id="tb-count"><option value="10" ${saved.count!=="20"&&saved.count!=="all"?"selected":""}>10 题</option><option value="20" ${saved.count==="20"?"selected":""}>20 题</option><option value="all" ${saved.count==="all"?"selected":""}>全单元</option></select></label>
         ${Object.entries(modes).map(([id,text])=>`<button type="button" data-tb-start="${id}" class="button ${id==="dictation"?"button-primary":"button-ghost"}">${text}</button>`).join("")}
