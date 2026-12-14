@@ -382,6 +382,6 @@
     if (input?.value.trim()) answer(input.value.trim());
   });
 
-  window.SHANGHAI_PHONICS_DECK = {show:showPhonicsDeck,play:playYoudao,stop:stopSharedAudio};
+  window.SHANGHAI_PHONICS_DECK = {show:showPhonicsDeck,groups:phonicsGroups,play:playYoudao,stop:stopSharedAudio};
   window.SHANGHAI_TEXTBOOK = {stopAudio,leave() { if (openCard?.open) openCard.close(); stopAudio(); },show() { if (!initialized) { catalog(); initialized=true; } }};
 })();

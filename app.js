@@ -1174,7 +1174,7 @@ function renderWordbook() {
     const progress = state.progress[word.id];
     const due = progress?.due && progress.due <= studyDate();
     const status = due ? `<span class="status-pill due">待复习</span>` : state.known.has(word.id) ? `<span class="status-pill known">已掌握</span>` : progress ? `<span class="status-pill">学习中</span>` : `<span class="status-pill">未学习</span>`;
-    return `<article class="wordbook-card"><div class="wordbook-card-head"><div><h3>${escapeHtml(word.word)}</h3>${phoneticBadge(word, "phonetic")}</div>${status}</div><p class="meaning">${escapeHtml(word.meaning)}</p><div class="wordbook-card-foot"><span class="muted">NO. ${String(word.no).padStart(3, "0")}</span><div class="card-tools"><button class="icon-button" data-play-word="${word.id}" aria-label="播放发音">听</button><button class="icon-button" data-detail-word="${word.id}" aria-label="查看详情">详</button><button class="icon-button danger" data-remove-word="${word.id}" aria-label="移出生词本">×</button></div></div></article>`;
+    return `<article class="wordbook-card"><div class="wordbook-card-head"><div><h3>${escapeHtml(word.word)}</h3>${phoneticBadge(word, "phonetic")}</div>${status}</div><p class="meaning">${escapeHtml(word.meaning)}</p><div class="wordbook-card-foot"><span class="muted">NO. ${String(word.no).padStart(3, "0")}</span><div class="card-tools"><button class="icon-button" data-play-word="${word.id}" aria-label="播放发音">听</button>${word.id.startsWith("today:") ? "" : `<button class="icon-button" data-detail-word="${word.id}" aria-label="查看详情">详</button>`}<button class="icon-button danger" data-remove-word="${word.id}" aria-label="移出生词本">×</button></div></div></article>`;
   }).join("");
 }
 
@@ -1235,9 +1235,13 @@ function bindEvents() {
     const appendixAudio = event.target.closest("[data-hear-appendix]");
     if (appendixAudio) playSpokenText(appendixAudio.dataset.hearAppendix, appendixAudio);
     const play = event.target.closest("[data-play-word]");
-    if (play) playWord(WORD_BY_ID.get(play.dataset.playWord));
+    if (play) {
+      const word = WORD_BY_ID.get(play.dataset.playWord);
+      if (word?.id.startsWith("today:")) window.SHANGHAI_PHONICS_DECK?.play(word.word);
+      else playWord(word);
+    }
     const detail = event.target.closest("[data-detail-word]");
-    if (detail) showWordDetail(detail.dataset.detailWord);
+    if (detail && !detail.dataset.detailWord.startsWith("today:")) showWordDetail(detail.dataset.detailWord);
     const openStudyWord = event.target.closest("[data-open-study-word]");
     if (openStudyWord) {
       const word = WORD_BY_ID.get(openStudyWord.dataset.openStudyWord);
@@ -1304,7 +1308,9 @@ function bindEvents() {
   document.getElementById("practice-wordbook").addEventListener("click", () => {
     const words = state.wordbook.map((id) => WORD_BY_ID.get(id)).filter(Boolean);
     if (!words.length) return showToast("先在生词本中添加单词");
-    startSession(words, "生词本专项练习");
+    const libraryWords = words.filter(w => !w.id.startsWith("today:"));
+    if (!libraryWords.length) return showToast("这些自选词可以在生词本里点「听」复习");
+    startSession(libraryWords, "生词本专项练习");
   });
 
   document.getElementById("plan-form").addEventListener("submit", (event) => {
@@ -1355,6 +1361,7 @@ function bindEvents() {
 
 // 初始化：先显示遮罩，完成首屏渲染后再淡出。
 function init() {
+  window.SHANGHAI_STUDY_TODAY?.registerFavorites();
   window.SHANGHAI_WORD_TASK?.init();
   bindEvents();
   renderDashboard();

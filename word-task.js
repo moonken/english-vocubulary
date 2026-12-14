@@ -160,7 +160,7 @@
     syncBatch();
     const d=miniState(), count=data.selected.length,u=chosenUnit();
     const brief=window.SHANGHAI_STUDY_TODAY?.brief();
-    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>今日学习 · 五项清单</h2><p>'+(brief?.started?(brief.done===5?"今天五项都做完了。":"已完成 "+brief.done+" / 5 项 · "+(brief.remaining||"")):"旧词复习、课本生词、老师词单、语法和跟读。")+'</p></div><div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">'+(brief?.started?"继续今日学习":"开始今日学习")+'</button><button type="button" class="button button-ghost" data-nav="daily">五分钟试学</button></div></div>'
+    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>今日学习</h2><p>'+(brief?.started?(brief.done===5?"今天五项都做完了。":"已完成 "+brief.done+" / 5 项 · "+(brief.remaining||"")):"先定好今天的计划，再一项项学。")+'</p></div><div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">'+(brief?.started?"继续今日学习":"制定今日计划")+'</button><button type="button" class="button button-ghost" data-nav="daily">五分钟试学</button></div></div>'
       +'<div class="task-home-card"><div><span class="section-kicker">老师布置的单词</span><h2>'+(count?"我的作业词单 · "+count+" 个":"先选今天要背的词")+'</h2><p>连续选词、夜航或听写，第二天能接着背。</p></div><button type="button" class="button button-ghost" data-nav="assignment">'+(count?"打开我的词单":"去选单词")+'</button></div>';
   }
   function renderMini(){
@@ -418,10 +418,10 @@
     return {words,count,unit:dailyId};
   }
   function knownMark(marks,k){return Object.hasOwn(marks,k)?marks[k]:null;}
-  function dailyPractice(word,right){
+  function dailyPractice(word,right,method){
     const w=selected().find(x=>normalize(x.word)===normalize(word.word));
     if(!w)return;
-    markPracticed(w,right?"daily-own":"daily-missed");save();
+    markPracticed(w,method==="card"?"cards":right?"daily-own":"daily-missed");save();
   }
   window.SHANGHAI_WORD_TASK={init,open,daily:openMini,home:renderHome,leave:cancel,dailyBridge,dailyPractice};
 })();
