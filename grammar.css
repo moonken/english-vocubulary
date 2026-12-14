@@ -63,3 +63,36 @@
   .sidebar { flex-wrap:wrap; }
   .sidebar .main-nav { margin-left:0; }
 }
+
+/* Unit 4 interaction: touch friendly, no drag or motion required. */
+.gi-card {display:grid; gap:18px; padding:clamp(13px,2.2vw,22px); min-width:0; border:1px solid #cddfda; border-radius:15px; background:#f5faf8; margin-block:4px}
+.gi-card header p, .gi-subtle {font-size:13px; color:#4e625a; line-height:1.65}
+.gi-card h3 {color:#1b463c; margin-bottom:3px}
+.gi-card h4 {font-size:15px; margin-bottom:8px}
+.gi-toggle,.gi-buttons,.gi-bank,.gi-work {display:flex; gap:7px; flex-wrap:wrap; align-items:center}
+.gi-card .gi-source {line-height:1.65; margin:10px 0 4px; font-weight:600; font-size:clamp(16px,2vw,20px)}
+.gi-source span:last-child {white-space:normal}
+.gi-switch,.gi-token {min-height:44px; border:1px solid #9bb5a9; border-radius:9px; background:#fff; padding:6px 10px; color:#194737; font:inherit; cursor:pointer}
+.gi-switch {font-size:13px; font-weight:700}
+.gi-switch[aria-pressed="true"],.gi-source .gi-token[aria-pressed="true"] {border-color:#28785c; background:#dceee6; box-shadow:inset 0 -2px #28785c; font-weight:700}
+.gi-token:disabled {opacity:.48; cursor:default}
+.gi-token:not(:disabled):hover,.gi-switch:hover {border-color:#276f55}
+.gi-pairs {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 8px}
+.gi-pair {padding:11px; border:1px solid #cddfda; border-radius:9px; background:#fff; line-height:1.55; min-width:0}
+.gi-pair.gi-active {border:2px solid #28785c; padding:10px; background:#f0faf5}
+.gi-pair p {font-weight:650;margin:4px 0}
+.gi-pair strong {color:#184e3d; background:#e0f2e8; border-radius:4px; padding:0 3px}
+.gi-pair small,.gi-cue {color:#4d6057; font-size:13px}
+.gi-cue {line-height:1.6}
+.gi-practice {border-top:1px solid #cddfda; padding-top:14px}
+.gi-sentence {margin:4px 0 10px; font-size:clamp(16px,2vw,19px); font-weight:650; line-height:1.55}
+.gi-sentence mark {background:#ffecb5; color:#4c3a0b; border-radius:3px; padding-inline:2px}
+.gi-work {background:#fff; border:1px dashed #97aa9f; padding:8px; border-radius:9px; min-height:64px; margin-bottom:9px}
+.gi-work .gi-token {background:#edf5ef}
+.gi-work .gi-error {background:#fff0d9; color:#6d3e08; border:2px solid #aa6417; padding:5px 9px}
+.gi-buttons {margin-top:10px}
+.gi-buttons .button {min-height:44px}
+.gi-note:not(:empty) {margin-top:9px; padding:9px 11px; border-radius:8px; font-size:14px; line-height:1.6}
+.gi-note[data-state="good"]:not(:empty){background:#e2f3e8;color:#1a4731}
+.gi-note[data-state="retry"]:not(:empty){background:#fff0d9;color:#643608}
+@media(max-width:520px){ .gi-pairs {grid-template-columns:1fr} }
