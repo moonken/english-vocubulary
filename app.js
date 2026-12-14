@@ -239,7 +239,7 @@ function navigate(view) {
   window.SHANGHAI_WORD_TASK?.leave();
   document.querySelectorAll(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
   document.querySelectorAll(".nav-item").forEach((element) => element.classList.toggle("active", element.dataset.nav === (view === "textbook" ? "wordbook" : view)));
-  const titles = { dashboard: "学习总览", plan: "我的计划", wordbook: "生词本", textbook: "课本单元词表", appendix: "附录专题", grammar: "上海中考英语语法", assignment: "老师布置的单词", daily: "我的 5 分钟", study: "词汇学习" };
+  const titles = { dashboard: "学习总览", plan: "我的计划", wordbook: "生词本", textbook: "课本单元词表", appendix: "附录专题", grammar: "上海中考英语语法", assignment: "老师布置的单词", daily: "我的 5 分钟", "study-today": "今日学习", study: "词汇学习" };
   document.getElementById("page-title").textContent = titles[view] || "词汇学习";
   if (view === "dashboard") {renderDashboard();window.SHANGHAI_WORD_TASK?.home();}
   if (view === "plan") renderPlan();
@@ -248,6 +248,7 @@ function navigate(view) {
   if (view === "grammar") window.SHANGHAI_GRAMMAR_UI?.show();
   if (view === "assignment") window.SHANGHAI_WORD_TASK?.open();
   if (view === "daily") window.SHANGHAI_WORD_TASK?.daily();
+  if (view === "study-today") window.SHANGHAI_STUDY_TODAY?.show();
   if (view === "appendix") window.SHANGHAI_APPENDIX.show(WORDS, stopPlayback, renderTeacherNote);
   history.replaceState(null, "", `#${view}`);
   window.scrollTo({ top: 0, behavior: view === "study" ? "instant" : "smooth" });
@@ -292,7 +293,7 @@ function renderDashboard() {
 
   const canStart = studyDay && task.all.length;
   const idleLabel = studyDay ? "今日已完成" : "休息日";
-  document.getElementById("hero-start").innerHTML = canStart ? `${isSimulatedDay() ? "开始模拟日学习" : "开始今日学习"} <span>→</span>` : idleLabel;
+  document.getElementById("hero-start").innerHTML = canStart ? `${isSimulatedDay() ? "开始模拟日学习" : "原词汇计划 · 开始练习"} <span>→</span>` : idleLabel;
   document.getElementById("today-start").innerHTML = canStart ? `${isSimulatedDay() ? "进入模拟日学习" : "进入今日学习"} <span>→</span>` : idleLabel;
 }
 
@@ -1335,7 +1336,7 @@ function bindEvents() {
   }));
   window.addEventListener("hashchange", () => {
     const view = location.hash.replace("#", "");
-    if (["dashboard", "plan", "wordbook", "appendix", "textbook", "grammar", "assignment", "daily"].includes(view)) navigate(view);
+    if (["dashboard", "plan", "wordbook", "appendix", "textbook", "grammar", "assignment", "daily", "study-today"].includes(view)) navigate(view);
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -1358,7 +1359,7 @@ function init() {
   bindEvents();
   renderDashboard();
   const initial = location.hash.replace("#", "");
-  if (["plan", "wordbook", "appendix", "textbook", "grammar", "assignment", "daily"].includes(initial)) navigate(initial);
+  if (["plan", "wordbook", "appendix", "textbook", "grammar", "assignment", "daily", "study-today"].includes(initial)) navigate(initial);
   else if (["study", "phonics"].includes(initial)) navigate("dashboard");
   setTimeout(() => document.getElementById("loading-mask").classList.add("is-done"), 420);
   setTimeout(() => { document.getElementById("loading-mask").style.display = "none"; }, 750);
