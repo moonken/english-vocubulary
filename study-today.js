@@ -13,7 +13,7 @@
   let data;
   try{data=JSON.parse(localStorage.getItem(key));}catch{}
   if(!data||typeof data!=="object"||Array.isArray(data))data={};
-  data.days||={};data.words||={};data.cursor||={};data.favorites||={};
+  data.days||={};data.words||={};data.cursor||={};data.favorites||={};data.appendixCursor||=0;
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(data));}catch{}};
   const times={"6a":["22:30","22:57","28:57","25:42","25:34","26:38"],"6b":["26:09","25:26","25:38","25:26","26:57","30:14"]};
   const books=window.TEXTBOOK_WORDS;
@@ -24,8 +24,8 @@
     duration:times[b.id][i]
   })));
   const unitsBy=new Map(units.map(u=>[u.id,u]));
-  const order=["review","book","teacher","grammar","follow"];
-  const labels={review:"到期复习",book:"课本生词",teacher:"老师指定的词",grammar:"一个语法点",follow:"B 站课文跟读"};
+  const order=["review","book","teacher","grammar","appendix","follow"];
+  const labels={review:"到期复习",book:"课本生词",teacher:"老师指定的词",grammar:"一个语法点",appendix:"附录小练习",follow:"B 站课文跟读"};
   const wordsPhase=new Set(order.slice(0,3));
   const grammar=window.GRAMMAR_TOPICS||[];
   const gramBy=new Map(grammar.map(t=>[t.id,t]));
@@ -36,6 +36,64 @@
   const simple=w=>({word:w.word,meaning:w.meaning||"",alt:w.alt,unit:w.unit,index:w.index,id:w.id});
   const fresh=()=>({phase:"review",unit:"6a-4",book:[],teacher:[],carryTeacher:[],checks:{},seen:{},grammar:{},follow:{},review:[],candidate:null});
   const unique=rows=>[...new Map(rows.filter(w=>w?.word).map(w=>[canon(w.word),w])).values()];
+  // One short question from the existing appendix, rotating among all eight topics.
+  const reference=window.SHANGHAI_APPENDIX_DATA;
+  const choice=(prompt,answer,candidates,spoken,note,example,exampleZh)=>({
+    prompt,answers:[answer],options:[answer,...new Set(candidates.filter(x=>x!==answer))].slice(0,3),spoken,note,example,exampleZh
+  });
+  const topicDecks=[
+    {title:"不规则动词",items:["go","see","take","eat","write","give","swim","choose","buy","find","bring","read"].flatMap((verb,i)=>{
+      const rows=reference.verbs.flatMap(g=>g.rows),r=rows.find(x=>x.base===verb&&x.participle.length);
+      if(!r)return [];
+      const field=i%2?"participle":"past",kind=i%2?"过去分词":"过去式";
+      const others=rows.filter(x=>x.participle.length&&x.base!==r.base).flatMap(x=>x[field]).filter(x=>!r[field].includes(x));
+      return [choice(r.base+"（"+r.zh+"）的"+kind+"是？",r[field][0],[r.base,...others.slice(i,i+3)].filter(x=>!r[field].includes(x)),r.speech?.[i%2?2:1]||r[field][0],r.note||"原形 "+r.base+" → 过去式 "+r.past.join(" / ")+" → 过去分词 "+r.participle.join(" / "))];
+    })},
+    {title:"代词",items:reference.pronounExamples.map(([kind,hint,prompt,answer,note])=>({prompt,hint,answers:[answer],note,spoken:prompt.replace("___",prompt.startsWith("___")?answer[0].toUpperCase()+answer.slice(1):answer)}))},
+    {title:"数字与分数",items:[
+      ...["1","2","3","5","8","9","12","20","21","30"].flatMap(num=>{
+        const row=reference.numbers.find(x=>x[0]===num);
+        if(!row)return [];
+        return [choice(row[2]+" 用英文怎么写？",row[3],[row[1],...reference.numbers.map(r=>r[3]).slice(2,5)],row[3],row[4]||"序数词用来表示顺序。")];
+      }),
+      ...reference.fractions.map(([prompt,answers,note])=>({prompt:"分数 "+prompt+" 怎么读？",hint:"填一种英文读法即可。",answers,note,spoken:answers[0],allowSpaces:true}))
+    ]},
+    ...reference.themes.map(t=>{
+      const rows=t.groups.flatMap(g=>g.rows), abbreviation=t.id==="abbreviations";
+      return {title:t.title,items:rows.map((row,i)=>{
+        // Keep the choice direction consistent: Chinese cue → English name/abbreviation.
+        const cue=row.cells[abbreviation?2:1],ans=row.cells[0];
+        const alternatives=rows.slice(i+1).concat(rows.slice(0,i)).filter(x=>x.cells[abbreviation?2:1]!==cue).map(x=>x.cells[0]);
+        return choice(cue+" 对应的英文"+(abbreviation?"缩写":"名称")+"是？",ans,alternatives,row.speech?.[0]||ans,row.note||(abbreviation?row.cells[1]:t.id==="calendar"?t.description:""),row.exampleSpeech||row.example,row.exampleZh);
+      })};
+    })
+  ].filter(t=>t.items.length);
+  function appendixCardFor(d){
+    const index=d.appendix?.sequence??data.appendixCursor;
+    const topic=topicDecks[index%topicDecks.length], turn=Math.floor(index/topicDecks.length);
+    const q=topic.items[turn%topic.items.length];
+    const offset=q.options?index%q.options.length:0;
+    return {...q,title:topic.title,options:q.options?.slice(offset).concat(q.options.slice(0,offset))};
+  }
+  function appendixCard(d){
+    const q=appendixCardFor(d),result=d.appendix.response;
+    const answer=q.answers.join(" / ");
+    const options=q.options?'<div class="today-choices">'+q.options.map((x,i)=>action("appendix-answer",esc(x),false,'data-opt="'+i+'"')).join("")+'</div>'
+      :'<form id="today-appendix-answer" class="today-range"><label>写出英文<input name="answer" required lang="en" autocapitalize="off" autocomplete="off" spellcheck="false"></label><button class="button button-primary" type="submit">检查答案</button></form>';
+    return '<h2 id="today-stage-title" tabindex="-1">'+esc(q.title)+'</h2><div class="today-word"><h3>'+esc(q.prompt)+'</h3>'
+      +(q.hint?'<p class="muted">'+esc(q.hint)+'</p>':"")
+      +(result?'<p class="today-feedback" role="status">'+(result.right?"答对了！":"看看参考答案：")+' <b lang="en">'+esc(answer)+'</b></p>'
+        +(q.note?'<p>'+esc(q.note)+'</p>':"")+(q.example?'<p lang="en">'+esc(q.example)+'</p><p>'+esc(q.exampleZh)+'</p>':"")
+        +'<div class="today-buttons">'+action("audio","听发音",false,'data-text="'+esc(q.spoken)+'"')
+        +(q.example?action("audio","听例句",false,'data-text="'+esc(q.example)+'"'):"")+action("appendix-next","继续",true)+'</div>'+status
+        :options+'<div class="today-buttons">'+action("appendix-forgot","还不会，看看答案")+'</div>')+'</div>';
+  }
+  function appendixAnswer(d,answer){
+    if(d.appendix.response)return;
+    const q=appendixCardFor(d);
+    const normal=text=>q.allowSpaces?canon(text).replace(/-/g," "):canon(text);
+    d.appendix.response={right:q.answers.some(x=>normal(x)===normal(answer))};
+  }
   function exerciseState(d){
     const g=d.grammar;
     const t=gramBy.get(g.id||defaultTopic(d.unit));
@@ -53,10 +111,11 @@
         d.book=(prev.book||[]).filter(w=>!known(prev.checks,canon(w.word)));
         d.carryTeacher=(prev.teacher||[]).filter(w=>!known(prev.checks,canon(w.word)));
         if(!prev.grammar?.complete&&prev.grammar?.id)d.grammar={id:prev.grammar.id,index:prev.grammar.index||0};
+        if(prev.appendix&&!prev.appendix.complete)d.appendix={...prev.appendix};
         if(!prev.follow?.done&&prev.follow?.position)d.follow={position:prev.follow.position,unit:prev.follow.unit||prev.unit};
         if(order.includes(prev.phase)&&prev.lastActive!==false){
           // Resume unfinished assigned work, without treating a new day as a completed old task.
-          const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="follow"?!prev.follow?.done:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
+          const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="appendix"?Boolean(d.appendix):prev.phase==="follow"?!prev.follow?.done:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
           if(still)d.phase=prev.phase;
         }
         for(const [k,v] of Object.entries(prev.seen||{}))if(!known(prev.checks,k))d.seen[k]=v;
@@ -66,6 +125,7 @@
       data.days[date]=d;
       for(const old of Object.keys(data.days).sort().slice(0,-45))delete data.days[old];
     }
+    d.appendix||={sequence:data.appendixCursor};
     const ass=lesson();
     if(!d.planned||d.editing)d.teacher=unique([...(d.carryTeacher||[]),...ass.words]);
     d.teacherCount=ass.count;
@@ -97,6 +157,7 @@
   function count(d,phase){const list=stageList(d,phase);return [list.filter(w=>known(d.checks,canon(w.word))).length,list.length];}
   function done(d,phase){
     if(phase==="grammar")return Boolean(d.grammar.complete);
+    if(phase==="appendix")return Boolean(d.appendix.complete);
     if(phase==="follow")return Boolean(d.follow.done);
     const [good,total]=count(d,phase);
     return (phase==="review"||total>0||d.planned)&&good===total;
@@ -120,7 +181,8 @@
   function bookPicker(d){
     const {u,last,next}=labelCourse(d);
     const chosen=new Map(d.book.map(w=>[canon(w.word),w]));
-    return unitPicker(d)+'<details class="today-picker" '+(!d.book.length?"open":"")+'><summary>选今天课堂学到的词</summary>'
+    const recommend=u.rows.slice(next,next+3).filter(w=>!chosen.has(canon(w.word)));
+    return unitPicker(d)+(!d.book.length&&recommend.length?'<div class="today-suggestion"><span>接着学：'+recommend.map(w=>esc(w.word)).join("、")+'</span>'+action("recommend","选这 '+recommend.length+' 个")+'</div>':"")+'<details class="today-picker"><summary>按课堂进度自选</summary>'
       +'<p class="muted">'+(Number.isInteger(last)?'上次练到 '+esc(u.rows[last]?.word||"")+"。":"从今天课堂学到的部分开始。")+(next<u.rows.length?' 可从 '+esc(u.rows[next].word)+' 接着选。':' 这个单元已经练到词表末尾。')+'</p>'
       +'<form id="today-book-add" class="today-range"><label>从第几个词开始<input name="from" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(next+1,u.rows.length)+'" required></label><label>要背几个<input name="amount" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(3,Math.max(u.rows.length-next,1))+'" required></label><button type="submit" class="button button-ghost">加入这一段</button></form>'
       +'<ul class="today-words">'+u.rows.map(w=>'<li><label><input type="checkbox" data-today-pick="'+w.index+'" '+(chosen.has(canon(w.word))?"checked":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></label></li>').join("")+'</ul></details>'
@@ -209,8 +271,58 @@
       +'<div class="today-plan-line"><b>3 · 老师词单</b><span>'+d.teacher.length+' 个词</span><div class="today-plan-setting">'+(d.teacher.length?'<p class="today-teacher-preview">'+d.teacher.slice(0,8).map(w=>esc(w.word)).join("、")+(d.teacher.length>8?"…":"")+'</p>':"")
       +go("assignment",d.teacher.length?"调整词单":"去选老师布置的词")+'</div></div>'
       +'<div class="today-plan-line"><b>4 · 语法</b><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></div>'
-      +'<div class="today-plan-line"><b>5 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>'
-      +'<div class="today-plan-start">'+action("start",d.planned?"继续学习":"开始学习",true)+(!d.book.length||!d.teacher.length?'<small>没选词的项目这次会跳过。</small>':"")+'</div></section>';
+      +'<div class="today-plan-line"><b>5 · 附录小练习</b><span>'+esc(appendixCardFor(d).title)+' · 1 题</span></div>'
+      +'<div class="today-plan-line"><b>6 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>'
+      +'<p class="muted today-quiz-hint">学完自动进入小测。</p><div class="today-plan-start">'+action("start",d.planned?"继续学习":"开始学习",true)+(!d.book.length||!d.teacher.length?'<small>没选词的项目这次会跳过。</small>':"")+'</div></section>';
+  }
+  const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",follow:"跟读",quiz:"小测"};
+  let peek=null;
+  const allLearned=d=>order.every(x=>done(d,x));
+  function taskNavigation(d,phase){
+    return '<nav class="today-task-nav" aria-label="学习任务">'+[...order,"quiz"].map((x,i)=>{
+      const empty=wordsPhase.has(x)&&!stageList(d,x).length;
+      const finished=x==="quiz"?d.postQuiz?.complete:done(d,x);
+      const stateText=x===phase?"当前":empty?"未安排":finished?"已完成":x==="quiz"?"学完解锁":"待学习";
+      return '<button type="button" data-today-action="jump" data-stage="'+x+'" '+(x===phase?'aria-current="step" ':"")+(x==="quiz"&&!allLearned(d)?"disabled ":"")+'><b>'+(i+1)+' '+navLabels[x]+'</b><small>'+stateText+'</small></button>';
+    }).join("")+'</nav>';
+  }
+  function createPostQuiz(d){
+    const picked=unique([...d.book,...d.teacher,...d.review]).filter(w=>known(d.checks,canon(w.word)));
+    picked.sort((a,b)=>Number(!!d.checks[canon(a.word)].right)-Number(!!d.checks[canon(b.word)].right));
+    const {t,q}=exerciseState(d), next=t?.questions?.[((d.grammar.index||0)+1)%t.questions.length]||q;
+    const aq=appendixCardFor(d);
+    const signature=JSON.stringify([picked.map(w=>canon(w.word)),t?.id,d.grammar.index||0,d.appendix.sequence]);
+    if(d.postQuiz?.signature===signature)return d.postQuiz;
+    const deck=picked.slice(0,3).map(w=>{
+      const variants=Array.isArray(w.alt)?w.alt:typeof w.alt==="string"?[w.alt]:[];
+      return {category:"词汇",prompt:w.meaning||"听发音，写出英文",sound:w.word,answers:[w.word,...variants,w.word.replace(/\s*\([^)]*\)/g,"").trim()].filter(Boolean)};
+    });
+    if(next)deck.push({category:"语法",prompt:next.prompt,options:next.options,answers:next.answers,note:next.explanation});
+    deck.push({category:"附录 · "+aq.title,prompt:aq.prompt,hint:aq.hint,answers:aq.answers,allowSpaces:aq.allowSpaces,note:aq.note});
+    d.postQuiz={signature,deck,index:0,responses:[],complete:false};
+    save();
+    return d.postQuiz;
+  }
+  function postQuizCard(d){
+    const z=d.postQuiz,q=z.deck[z.index],r=z.responses[z.index];
+    if(z.complete){
+      const right=z.responses.filter(r=>r.right).length;
+      const missed=z.deck.filter((x,i)=>!z.responses[i]?.right);
+      return '<h2 id="today-stage-title" tabindex="-1">今天的计划做完了</h2><p>小测答对 <b>'+right+' / '+z.deck.length+'</b> 题。'+(missed.length?" 下面这几题可以再看一眼。":" 明天接着学。")+'</p>'
+        +(missed.length?'<ul class="today-quiz-misses">'+missed.map(x=>'<li><span>'+esc(x.prompt)+'</span> <b lang="en">'+esc(x.answers[0])+'</b></li>').join("")+'</ul>':"")
+        +'<div class="today-buttons">'+go("dashboard","回首页")+(d.extraDue?action("more-review","再复习一小批"):"")+'</div>';
+    }
+    const options=q.options?'<div class="today-choices">'+q.options.map((choice,i)=>action("quiz-answer",esc(choice),false,'data-opt="'+i+'"')).join("")+'</div>'
+     :'<form class="today-range" id="today-quiz-answer"><label>写出英文<input name="answer" lang="en" required autocapitalize="off" autocomplete="off" spellcheck="false"></label><button class="button button-primary" type="submit">检查答案</button></form>';
+    return '<h2 id="today-stage-title" tabindex="-1">今日小测</h2><p class="muted">'+esc(q.category)+(z.index===0?" · 用刚学的内容试一试":"")+'</p><div class="today-word"><h3>'+esc(q.prompt)+'</h3>'+(q.hint?'<p>'+esc(q.hint)+'</p>':"")
+     +(r?'<p class="today-feedback" role="status">'+(r.right?"答对了！":"参考答案：")+' <b lang="en">'+esc(q.answers[0])+'</b></p>'+(q.note?'<p>'+esc(q.note)+'</p>':"")+'<div class="today-buttons">'+action("quiz-next",z.index+1<z.deck.length?"下一题":"看结果",true)+'</div>'
+       :(q.sound?'<div class="today-buttons">'+action("audio","♪ 听发音",false,'data-text="'+esc(q.sound)+'"')+'</div>':"")+options+'<div class="today-buttons">'+action("quiz-forgot","这题不会")+'</div>'+status)+'</div>';
+  }
+  function postQuizAnswer(d,input){
+    const z=d.postQuiz,q=z?.deck[z.index];
+    if(!z||z.complete||!q||z.responses[z.index]||!allLearned(d))return;
+    const normal=text=>q.allowSpaces?canon(text).replace(/-/g," "):canon(text);
+    z.responses[z.index]={right:q.answers.some(x=>normal(x)===normal(input))};
   }
   function render(){
     const d=today();
@@ -218,19 +330,23 @@
     root.closest(".view").classList.toggle("today-focus",Boolean(active));
     if(!active){root.innerHTML=renderPlan(d);return;}
     if(done(d,d.phase))nextStage(d);
-    const all=order.every(x=>done(d,x));
-    const w=wordsPhase.has(d.phase)?focusWord(d):null;
+    const all=allLearned(d);
+    const z=all?createPostQuiz(d):null;
+    const phase=peek||(all?"quiz":d.phase),inQuiz=phase==="quiz";
+    const w=!peek&&!inQuiz&&wordsPhase.has(d.phase)?focusWord(d):null;
     const showingWord=w&&d.phase!=="review"&&!known(d.seen,canon(w.word))?.recall;
     const keys=new Set([...d.review,...d.book,...d.teacher].map(x=>canon(x.word)));
-    const n=[...keys].filter(k=>known(d.checks,k)).length+Number(done(d,"grammar"))+Number(done(d,"follow"));
-    const total=keys.size+2, position=all?total:Math.min(n+1,total);
-    const header='<header class="study-header today-focus-header">'+action("edit","← 返回计划")+'<div class="study-round"><div class="study-title"><strong>今日学习计划</strong><span>'+position+' / '+total+'</span></div><div class="study-progress" role="progressbar" aria-label="今日学习位置" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+position+'"><i style="width:'+100*position/total+'%"></i></div></div>'
+    const n=[...keys].filter(k=>known(d.checks,k)).length+Number(done(d,"grammar"))+Number(done(d,"appendix"))+Number(done(d,"follow"));
+    const total=inQuiz?z.deck.length:keys.size+3;
+    const position=inQuiz?Math.min(z.index+1,total):Math.min(n+1,total);
+    const header='<header class="study-header today-focus-header">'+action("edit","← 返回计划")+'<div class="study-round"><div class="study-title"><strong>'+(inQuiz?"今日小测":"今日学习计划")+'</strong><span>'+position+' / '+total+'</span></div><div class="study-progress" role="progressbar" aria-label="当前进度" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+position+'"><i style="width:'+100*position/total+'%"></i></div></div>'
       +(showingWord?action("favorite",state.wordbook.includes(detailId(w))?"✓ 已收藏":"＋ 生词本",false,'aria-pressed="'+state.wordbook.includes(detailId(w))+'"'):"<span></span>")+'</header>';
     const last=d.lastResult;
-    const feedback=last?'<p class="today-focus-feedback" role="status">'+(last.grammar?"语法答对了！":'<b lang="en">'+esc(last.word)+'</b> · '+(last.right?(last.self?"已标记认识":"答对了")+(last.due?"，下次复习 "+esc(last.due):""):"明天再复习"))+'</p>':"";
-    root.innerHTML=header+'<p class="today-stage-label">'+(all?"今日小结":labels[d.phase])+'</p>'+feedback
-      +(all?'<section class="panel study-main today-single"><h2 id="today-stage-title" tabindex="-1">今天的计划做完了</h2><p>已练 '+keys.size+' 个词，完成语法和跟读。明天从记录的位置接着学。</p><div class="today-buttons">'+go("dashboard","回首页")+(d.extraDue?action("more-review","再复习一小批"):"")+'</div></section>'
-      :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):followCard(d))+'</section>');
+    const feedback=!inQuiz&&!peek&&last?'<p class="today-focus-feedback" role="status">'+(last.grammar?"语法答对了！":'<b lang="en">'+esc(last.word)+'</b> · '+(last.right?(last.self?"已标记认识":"答对了")+(last.due?"，下次复习 "+esc(last.due):""):"明天再复习"))+'</p>':"";
+    const peekContent=peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+'</div>':"";
+    root.innerHTML=header+taskNavigation(d,phase)+(!inQuiz?'<p class="today-stage-label">'+labels[phase]+'</p>':"")+feedback
+      +(peek||inQuiz?'<section class="panel study-main today-single">'+(peek?peekContent:postQuizCard(d))+'</section>'
+      :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):d.phase==="appendix"?appendixCard(d):followCard(d))+'</section>');
   }
   function addWords(d,items){
     d.book=unique([...d.book,...items]);save();
@@ -279,12 +395,30 @@
     }
     if(cmd==="favorite"&&w){toggleFavorite(w);render();root.querySelector('[data-today-action="favorite"]')?.focus({preventScroll:true});return;}
     window.SHANGHAI_PHONICS_DECK?.stop();
-    if(cmd==="edit"){d.editing=true;d.lastResult=null;}
+    if(cmd==="edit"){d.editing=true;d.lastResult=null;peek=null;}
+    if(cmd==="resume")peek=null;
+    if(cmd==="jump"){
+      const target=b.dataset.stage;
+      if(target==="quiz"&&allLearned(d))peek=null;
+      else if(order.includes(target)){
+        peek=done(d,target)?target:null;
+        if(!peek){d.phase=target;d.lastActive=true;d.lastResult=null;}
+      }
+    }
+    if(cmd==="recommend"){
+      const {u,next}=labelCourse(d);
+      addWords(d,u.rows.slice(next,next+3));
+    }
+    if(cmd==="quiz-answer"||cmd==="quiz-forgot")postQuizAnswer(d,cmd==="quiz-forgot"?"":d.postQuiz?.deck[d.postQuiz.index]?.options?.[Number(b.dataset.opt)]);
+    if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&allLearned(d)){
+      if(d.postQuiz.index+1>=d.postQuiz.deck.length)d.postQuiz.complete=true;
+      else d.postQuiz.index++;
+    }
     if(cmd==="start"){
       d.planned=true;d.editing=false;d.lastActive=true;
     }
     if(cmd==="remove-book")d.book=d.book.filter(x=>canon(x.word)!==b.dataset.word||known(d.checks,b.dataset.word));
-    if(cmd==="more-review"){fillReview(d,dayKey(),true);d.phase="review";d.lastResult=null;}
+    if(cmd==="more-review"){peek=null;fillReview(d,dayKey(),true);d.phase="review";d.lastResult=null;}
     if(cmd==="familiar"||cmd==="unfamiliar")grade(d,cmd==="familiar",true);
     if(cmd==="recall"&&w){
       const k=canon(w.word);
@@ -296,10 +430,16 @@
     if(cmd==="grammar-retry"){
       const {t}=exerciseState(d);if(t){d.grammar.id=t.id;d.grammar.index=((d.grammar.index||0)+1)%t.questions.length;d.grammar.feedback="";}
     }
+    if(cmd==="appendix-answer"||cmd==="appendix-forgot")appendixAnswer(d,cmd==="appendix-forgot"?"":appendixCardFor(d).options?.[Number(b.dataset.opt)]);
+    if(cmd==="appendix-next"&&d.appendix.response&&!d.appendix.complete){
+      d.appendix.complete=true;
+      data.appendixCursor=Math.max(data.appendixCursor,d.appendix.sequence+1);
+      d.lastResult=null;
+    }
     if(cmd==="follow-done"){const position=root.querySelector("#today-position input")?.value.trim();d.follow={...d.follow,unit:d.unit,position,done:true};d.lastResult=null;}
     save();render();
     if(cmd==="recall")root.querySelector("#today-answer input")?.focus({preventScroll:true});
-    if(["start","edit","familiar","unfamiliar","forgot","follow-done","grammar-choice","more-review"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
+    if(["start","edit","familiar","unfamiliar","forgot","follow-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("change",e=>{
@@ -338,6 +478,11 @@
     } else if(e.target.id==="today-grammar-answer"){
       const a=String(f.get("answer")||"").trim();if(!a)return;
       grammarAnswer(d,a);
+    } else if(e.target.id==="today-quiz-answer"){
+      window.SHANGHAI_PHONICS_DECK?.stop();
+      postQuizAnswer(d,f.get("answer"));
+    } else if(e.target.id==="today-appendix-answer"){
+      appendixAnswer(d,f.get("answer"));
     } else if(e.target.id==="today-position"){
       const position=String(f.get("position")||"").trim();
       d.follow={...d.follow,unit:d.unit,position};
@@ -346,8 +491,8 @@
     if(e.target.id!=="today-book-add"&&e.target.id!=="today-position"){window.scrollTo(0,0);root.querySelector("#today-stage-title")?.focus({preventScroll:true});}
   });
 
-  window.SHANGHAI_STUDY_TODAY={show:render,registerFavorites,brief(){
+  window.SHANGHAI_STUDY_TODAY={show(){peek=null;render();},registerFavorites,brief(){
     const d=today(),n=order.filter(x=>done(d,x)).length;
-    return {done:n,started:Boolean(d.planned),remaining:order.find(x=>!done(d,x)),unit:unitsBy.get(d.unit)?.label};
+    return {done:n+Number(Boolean(d.postQuiz?.complete&&n===order.length)),total:order.length+1,started:Boolean(d.planned),remaining:labels[order.find(x=>!done(d,x))]||"今日小测",unit:unitsBy.get(d.unit)?.label};
   }};
 })();

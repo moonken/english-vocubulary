@@ -158,10 +158,8 @@
   }
   function renderHome(){
     syncBatch();
-    const d=miniState(), count=data.selected.length,u=chosenUnit();
     const brief=window.SHANGHAI_STUDY_TODAY?.brief();
-    home.innerHTML='<div class="task-home-card task-home-daily"><div><span class="section-kicker">今天学什么</span><h2>今日学习</h2><p>'+(brief?.started?(brief.done===5?"今天五项都做完了。":"已完成 "+brief.done+" / 5 项 · "+(brief.remaining||"")):"先定好今天的计划，再一项项学。")+'</p></div><div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">'+(brief?.started?"继续今日学习":"制定今日计划")+'</button><button type="button" class="button button-ghost" data-nav="daily">五分钟试学</button></div></div>'
-      +'<div class="task-home-card"><div><span class="section-kicker">老师布置的单词</span><h2>'+(count?"我的作业词单 · "+count+" 个":"先选今天要背的词")+'</h2><p>连续选词、夜航或听写，第二天能接着背。</p></div><button type="button" class="button button-ghost" data-nav="assignment">'+(count?"打开我的词单":"去选单词")+'</button></div>';
+    home.innerHTML='<div class="task-home-card task-home-daily"><div><h2>今日学习</h2><p>'+(brief?.started?(brief.done===brief.total?"今天的计划做完了。":"已完成 "+brief.done+" / "+brief.total+" 项 · "+(brief.remaining||"")):"先定好今天的计划，再一项项学。")+'</p></div><button type="button" class="button button-primary" data-nav="study-today">'+(brief?.started?"继续今日学习":"制定今日计划")+'</button></div>';
   }
   function renderMini(){
     const d=miniState(), i=d.i, u=chosenUnit(),miniWords=u.words;
