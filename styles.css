@@ -673,7 +673,6 @@ h1, h2, h3, p { margin: 0; }
 }
 
 /* Dashboard: the daily flow is the only prominent call to action. */
-.main-content:has(> :is(#view-dashboard,#view-study-today).active) #legacy-plan-shortcut {display:none}
 .home-special {margin-top:16px;padding:14px 17px}
 .home-special > summary {cursor:pointer;min-height:28px;color:var(--green)}
 .home-special > summary span {font-size:13px;color:var(--muted);margin-inline-start:8px}
