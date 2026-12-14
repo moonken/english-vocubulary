@@ -8,7 +8,8 @@
   <meta name="description" content="沪上词境：基于 2027 上海初中英语考纲词汇手册的自然拼读背单词网站。">
   <title>沪上词境 · 上海中考词汇</title>
   <link rel="stylesheet" href="styles.css?v=20261213-2">
-  <link rel="stylesheet" href="harbor.css?v=20261213-2">
+  <link rel="stylesheet" href="harbor.css?v=20261214-1">
+  <link rel="stylesheet" href="word-task.css?v=1">
   <link rel="stylesheet" href="textbook.css?v=3">
   <link rel="stylesheet" href="grammar.css?v=3">
 </head>
@@ -55,6 +56,7 @@
 
       <!-- 学习总览。 -->
       <section id="view-dashboard" class="view active">
+        <div id="task-home" class="task-home" aria-label="今天的学习"></div>
         <div class="hero">
           <div class="hero-copy">
             <span class="eyebrow">2027 SHANGHAI · ENGLISH VOCABULARY</span>
@@ -102,20 +104,11 @@
           <button type="button" id="chapter-expand" class="button button-ghost chapter-expand" aria-expanded="false" aria-controls="chapter-grid" hidden></button>
         </section>
 
-        <section class="content-section dashboard-lower">
+        <section class="content-section dashboard-lower task-dashboard-lower">
           <div class="today-panel panel">
             <div class="panel-heading"><div><span class="section-kicker">TODAY</span><h2 id="today-heading">今天的词单</h2></div><div class="today-meta"><span id="today-count" class="soft-badge">0 词</span><span id="today-date-chip" class="date-chip"></span></div></div>
             <div id="today-word-list" class="today-word-list"></div>
             <button id="today-start" class="text-button">进入今日学习 <span>→</span></button>
-          </div>
-          <div class="phonics-panel">
-            <span class="section-kicker">PHONICS FIRST</span>
-            <h2>从后往前切，从前往后读。</h2>
-            <p>四个正文单元已全部校对：单词看拼读动画、听整词，词组听整组朗读，再用例句练习。</p>
-            <div class="phonics-demo" aria-label="apple 切成 ap 和 ple">
-              <span class="demo-seg">ap</span><span class="demo-seam" aria-hidden="true"></span><span class="demo-seg">ple</span>
-            </div>
-            <a class="text-button" href="https://easyeng.club/pronunciation-phonics.html" target="_blank" rel="noopener">查看切分口诀</a>
           </div>
         </section>
       </section>
@@ -148,12 +141,22 @@
         </div>
       </section>
 
+      <section id="view-daily" class="view" aria-labelledby="daily-title">
+        <div class="page-heading"><span class="section-kicker">TODAY · UNIT 4</span><h1 id="daily-title">我的 5 分钟</h1><p>先听词，再拼一句问句，最后试两道小题。随时可以回来接着做。</p></div>
+        <div id="daily-content"></div>
+      </section>
+      <section id="view-assignment" class="view" aria-labelledby="assignment-title">
+        <div class="page-heading"><span class="section-kicker">MY WORD LIST</span><h1 id="assignment-title">老师布置的单词</h1><p>今天背哪几个？选好后带它们出航，或直接听写。</p></div>
+        <div id="assignment-content"></div>
+      </section>
+
       <!-- 生词本。 -->
       <section id="view-wordbook" class="view">
         <div class="page-heading heading-with-action"><div><span class="section-kicker">WORD BOOK</span><h1>我的生词本</h1><p>收藏难词，集中练习。移除生词不会影响学习进度。</p></div><button id="practice-wordbook" class="button button-primary">练习生词</button></div>
         <div class="textbook-switch" aria-label="词表方式">
           <button type="button" class="button button-primary" aria-current="page">我的生词本</button>
           <button type="button" class="button button-ghost" data-nav="textbook">课本单元词表 →</button>
+          <button type="button" class="button button-ghost" data-nav="assignment">老师布置的单词</button>
         </div>
         <div class="wordbook-toolbar panel">
           <label class="search-box"><span>⌕</span><input id="wordbook-search" type="search" placeholder="搜索单词或中文释义"></label>
@@ -169,6 +172,7 @@
         <div class="textbook-switch" aria-label="词表方式">
           <button type="button" class="button button-ghost" data-nav="wordbook">我的生词本</button>
           <button type="button" class="button button-primary" aria-current="page">课本单元词表</button>
+          <button type="button" class="button button-ghost" data-nav="assignment">老师布置的单词</button>
         </div>
         <div id="textbook-content"></div>
       </section>
@@ -331,6 +335,7 @@
         <section id="harbor-board" tabindex="-1" aria-labelledby="harbor-clue">
           <div class="ferry-prompt"><span id="harbor-kind"></span><span id="harbor-pos"></span></div>
           <h2 id="harbor-clue"></h2>
+          <button type="button" id="harbor-word-audio" hidden>♪ 听这个词</button>
           <div id="harbor-slots" class="ferry-letters" aria-label="已拼字母"></div>
           <div id="harbor-tray" class="ferry-letters" aria-label="备选字母"></div>
           <p id="harbor-example" lang="en" hidden></p>
@@ -366,8 +371,9 @@
   <script src="grammar-audio.js?v=1"></script>
   <script src="grammar-interactive.js?v=2"></script>
   <script src="grammar.js?v=3"></script>
-  <script src="app.js?v=20261214-1"></script>
+  <script src="word-task.js?v=1"></script>
+  <script src="app.js?v=20261214-tasks"></script>
   <script src="harbor-art.js?v=20261213-2"></script>
-  <script src="harbor.js?v=20261213-2"></script>
+  <script src="harbor.js?v=20261214-1"></script>
 </body>
 </html>
