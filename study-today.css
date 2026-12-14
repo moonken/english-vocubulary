@@ -1,17 +1,4 @@
 #view-study-today {--today-green:#23563f;--today-muted:#4d665b;--today-line:#d8e6dc;--today-pale:#eff7ee}
-.today-glance {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px;padding:13px 15px;border:1px solid #c8dfcf;border-radius:14px;background:#edf6eb}
-.today-glance h2,.today-stage h2 {font-size:clamp(20px,3.2vw,26px);margin:2px 0}
-.today-glance p,.today-stage p {line-height:1.62}
-.today-glance p,.today-stage .muted {font-size:14px;color:var(--today-muted)}
-.today-stages {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0 0 13px}
-.today-stages button {display:grid;grid-template-columns:27px minmax(0,1fr);align-items:center;gap:2px 7px;padding:9px 8px;border:1px solid var(--today-line);border-radius:10px;background:#fbfdfa;color:#254736;text-align:left;min-width:0;min-height:51px;font:inherit;cursor:pointer}
-.today-step {grid-row:span 2;border-radius:50%;width:24px;height:24px;background:#e2efe6;display:grid;place-items:center;font-size:13px;color:var(--today-green);font-weight:700}
-.today-stages strong {font-size:13px;overflow-wrap:anywhere}
-.today-stages small {font-size:12px;color:var(--today-muted)}
-.today-stages button[aria-current=step] {background:#e0f0e2;border-color:#5d9876}
-.today-stages button[aria-current=step] .today-step {background:#2b694e;color:white}
-.today-stage {padding:clamp(14px,2.8vw,24px);display:grid;gap:10px;min-width:0}
-.today-stage h3 {font-size:clamp(17px,2.7vw,23px);line-height:1.4;overflow-wrap:anywhere;white-space:pre-line}
 .today-select,.today-range label {display:grid;gap:4px;font-size:13px;color:var(--today-muted);min-width:0;max-width:470px}
 .today-select select,.today-range input {min-width:0;padding:8px 9px;border:1px solid #a2beac;border-radius:8px;min-height:42px;background:white;color:#1d4233;font:inherit}
 .today-picker {border:1px solid var(--today-line);border-radius:10px;padding:7px 10px;min-width:0}
@@ -21,7 +8,6 @@
 .today-range,.today-buttons,.today-choices {display:flex;align-items:end;flex-wrap:wrap;gap:7px;margin:5px 0}
 .today-range input[type=number] {width:120px;max-width:100%}
 .today-range label:has(input:not([type=number])) {flex:1 1 180px}
-.today-stage .button,.today-buttons .button {min-height:43px}
 .today-words {padding:0 6px 0 0;margin:9px 0 4px;list-style:none;max-height:245px;overflow:auto;scrollbar-gutter:stable}
 .today-words li {border-top:1px solid #e6ece5}
 .today-words label {display:flex;gap:8px;align-items:center;min-height:40px;padding:4px 1px;flex-wrap:wrap;cursor:pointer}
@@ -31,4 +17,48 @@
 .today-feedback,.today-pill {border-radius:8px;background:#eaf4e9;color:var(--today-green);padding:7px 9px;font-size:14px;overflow-wrap:anywhere}
 .today-audio:empty {display:none}
 #view-study-today :is(a,button,input,select,summary):focus-visible {outline:3px solid #37775a;outline-offset:2px}
-@media(max-width:690px){.today-stages {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Planning stays outside the distraction-free card player. */
+#view-study-today {--study-ink:#203d33;--study-rule:#d7e4da;--study-muted:#506459;--study-green:#215640;--study-amber:#784329;color:var(--study-ink)}
+.today-plan {max-width:710px;padding:clamp(16px,4vw,32px);margin:0 auto 24px}
+.today-plan h2 {margin-bottom:4px}
+.today-plan > p {color:var(--study-muted);margin-bottom:18px}
+.today-plan-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:8px;border-top:1px solid var(--study-rule);padding:13px 0}
+.today-plan-line > span {color:var(--study-muted);text-align:right;font-size:14px}
+.today-plan-setting {grid-column:1/-1;min-width:0;display:grid;gap:7px}
+.today-plan-setting > .button {justify-self:start}
+#today-grammar {width:100%;max-width:min(250px,52vw);padding:7px 5px;border:1px solid #a2beac;border-radius:8px;min-height:42px;background:#fff;color:inherit;font:inherit}
+.today-plan-start {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.today-plan-start .button {min-width:150px;min-height:48px}
+.today-plan-start small,.today-teacher-preview {color:var(--study-muted)}
+.today-selected {display:flex;flex-wrap:wrap;gap:5px 12px;list-style:none;padding:0!important}
+.today-selected li {display:flex;gap:5px;align-items:center}
+.today-selected .button {min-height:34px;padding:3px 6px}
+.main-content:has(> .today-focus.active) > .topbar,.today-focus > .page-heading {display:none}
+.today-focus #study-today-content {max-width:1140px;margin:0 auto;padding-block:clamp(12px,2.3vw,28px) 25px}
+.today-focus-header {margin-bottom:13px}
+.today-focus-header .button {min-height:42px}
+.today-stage-label {font-size:13px;font-weight:650;color:var(--study-muted);margin:0 0 7px}
+.today-focus-feedback {font-size:13px;color:var(--study-green);margin:0 0 8px;overflow-wrap:anywhere}
+.today-focus .study-main {position:relative;top:auto}
+.today-single {max-width:740px;display:grid;gap:12px;margin-inline:auto}
+.today-single h2 {font-size:clamp(21px,3vw,30px);overflow-wrap:anywhere}
+.today-single h3 {white-space:pre-line;overflow-wrap:anywhere}
+.today-card-layout.today-one-col {grid-template-columns:minmax(0,1fr);max-width:740px;margin-inline:auto}
+.today-phonics {min-height:clamp(85px,13vw,140px);flex-wrap:wrap;column-gap:.08em;align-items:center}
+.today-plain-word {max-width:100%;margin-inline:.12em;overflow-wrap:anywhere}
+.today-plain-word small {display:block;color:#45556d;font-size:.4em}
+.today-focus .today-grade {position:static;inset:auto;max-width:none;margin:14px 0 0;padding:13px 0 0;border:0;border-top:1px solid var(--study-rule);border-radius:0;box-shadow:none}
+.today-focus .meaning-line {margin-top:14px}
+.today-recall-link {font:inherit;font-size:13px;color:var(--study-muted);display:block;min-height:36px;background:transparent;border:0;text-decoration:underline;margin:2px auto -7px}
+.today-notes {min-width:0}
+.today-notes .study-widget {margin-bottom:8px}
+.today-example {background:#f5f8f3;padding:10px;border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;align-items:center}
+.today-example p {font-family:Georgia,serif;font-size:18px;overflow-wrap:anywhere}
+.today-example small {grid-column:1;color:var(--study-muted)}
+.today-example .button {grid-column:2;grid-row:1 / span 2}
+.today-example .button,.today-notes .phrase-item .button {font-size:12px;min-height:38px;padding:5px 8px}
+@media(max-width:420px){.today-focus-header .button{font-size:11px;padding-inline:7px}.today-focus-header{gap:5px}.today-focus .phonics-cue .button{padding-inline:8px}.today-notes .study-rail-title{font-size:17px}}
+/* Hide other routes only while a card is active. */
+.app-shell:has(#view-study-today.active.today-focus) > .sidebar {display:none}
+.app-shell:has(#view-study-today.active.today-focus) > .main-content {margin-inline:auto;max-width:1280px}
