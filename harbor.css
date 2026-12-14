@@ -128,3 +128,10 @@ body.harbor-open { overflow:hidden }
 @media(prefers-reduced-motion:reduce){
   #harbor *,#harbor-launch {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+#harbor-word-audio {margin:-11px auto 14px;padding:7px 13px;border:1px solid #6287a9;background:#173654;color:#e6f0fb;border-radius:8px;font:inherit;cursor:pointer}
+#harbor-word-audio[hidden] {display:none}
+#harbor.ferry-assigned .ferry-letters {display:flex;flex-wrap:wrap;max-width:660px;margin-inline:auto}
+#harbor.ferry-assigned .ferry-letters:has(:nth-child(8))>.letter,#harbor.ferry-assigned .ferry-letters:has(:nth-child(8))>.slot {width:clamp(31px,8vw,47px);height:clamp(34px,6vh,48px);font-size:clamp(16px,4.5vw,25px);margin:0}
+#harbor.ferry-assigned .won #harbor-tray {display:none}
+#harbor.ferry-assigned #harbor-board {min-width:0}
+#harbor.ferry-assigned .ferry-score {visibility:hidden}
