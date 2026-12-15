@@ -106,3 +106,57 @@
 .today-phonics-phrase {column-gap:max(10px,.34em);row-gap:4px;align-items:flex-start;align-content:center}
 .today-phrase-word {display:inline-flex;align-items:flex-start;flex:0 1 auto;max-width:100%;column-gap:.08em;flex-wrap:wrap;justify-content:center}
 .today-phonics-phrase .today-plain-word {margin-inline:0}
+
+/* Daily plan: the main action stays above the itinerary and advanced controls. */
+#view-study-today:not(.today-focus) > .page-heading {position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.today-plan.today-plan-v2 {width:100%;max-width:1080px;padding:0;margin:0 auto 32px;display:grid;gap:14px}
+.plan-hero {position:relative;isolation:isolate;overflow:hidden;padding:clamp(16px,3.4vw,35px);border-radius:22px;background:linear-gradient(118deg,#153c34 0%,#214d43 74%,#28564c 100%);color:#fff7e8;box-shadow:0 9px 24px #173c341c}
+.plan-route-art {position:absolute;pointer-events:none;z-index:-1;inset:auto -12px 0 auto;width:min(46%,370px);height:auto;color:#9dc9b4;opacity:.65}
+.plan-hero-meta {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.plan-hero-meta time {white-space:nowrap;color:#e1eee6;font-size:13px;font-weight:650}
+.plan-hero-meta .button {min-height:36px;padding:5px 11px;background:#ffffff10;color:#fff7e8;border:1px solid #a6ccb77d}
+.plan-hero-meta .button:hover {background:#ffffff25}
+.plan-hero-grid {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:end;gap:clamp(10px,3vw,30px)}
+.plan-hero-tag {color:#e6cf9e;font-size:12px;font-weight:800;letter-spacing:.16em;margin:0 0 5px}
+.plan-hero h2 {font-size:clamp(28px,4.5vw,48px);line-height:1.15;color:inherit;letter-spacing:-.035em;margin:0}
+.plan-hero-intro {margin-top:10px;line-height:1.5;color:#e0eae3;font-size:14px}
+.plan-hero-actions {display:flex;flex-wrap:wrap;align-items:center;gap:7px 13px;margin-top:16px}
+.plan-hero-actions .button {background:#f4dfaf;border-color:#f4dfaf;color:#253f33;min-height:46px;min-width:114px;font-weight:800}
+.plan-hero-actions .button:hover {background:#fff0cd}
+.plan-hero-actions > span {color:#e0eae3;font-size:13px}
+.plan-hero-unit {padding:11px 13px;border-radius:13px;background:#133c32cc;border:1px solid #a8cdbc66;min-width:0}
+.plan-hero-unit label {color:#e6efe9;font-weight:650;max-width:none}
+.plan-hero-unit select {width:100%;max-width:100%;text-overflow:ellipsis}
+#view-study-today .plan-hero :is(button,select):focus-visible {outline-color:#ffe1a0}
+.today-plan-v2 #today-plan-custom {margin:0;padding:0 14px;background:#fff;border:1px solid #dbe7df;border-radius:13px}
+.today-plan-v2 #today-plan-custom > summary {display:flex;align-items:center;justify-content:space-between;min-height:43px;list-style:none;font-size:14px}
+.today-plan-v2 #today-plan-custom > summary::-webkit-details-marker {display:none}
+.today-plan-v2 #today-plan-custom > summary::after {content:"+";color:#325d4a;font-size:19px;line-height:1}
+.today-plan-v2 #today-plan-custom[open] > summary::after {content:"−"}
+.today-plan-v2 .plan-route {padding:0;background:transparent;margin:4px 0 0}
+.plan-route-heading {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 12px;margin-bottom:8px}
+.plan-route-heading h2 {font-size:clamp(19px,2.6vw,25px);margin:0}
+.plan-route-heading > span {font-size:12px;color:#52655a}
+.plan-route-grid {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.8fr);gap:10px}
+.plan-route-card {--plan-accent:#25614d;--plan-wash:#e8f3ec;min-width:0;background:#fff;border:1px solid #dbe7df;border-radius:16px;overflow:hidden}
+.plan-route-card[data-tone="gold"] {--plan-accent:#76511f;--plan-wash:#faf0dc}
+.plan-route-card[data-tone="purple"] {--plan-accent:#5c5275;--plan-wash:#f0edf6}
+.plan-route-card > header {display:flex;gap:10px;align-items:center;background:var(--plan-wash);padding:12px}
+.plan-route-index {display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--plan-accent);color:white;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.plan-route-card h3 {margin:0;font-size:16px;color:var(--plan-accent);line-height:1.3}
+.today-plan-v2 .plan-route-card header p {margin:2px 0 0;color:var(--plan-accent);font-size:12px}
+.plan-route-card ul {padding:0 11px;margin:0;list-style:none}
+.plan-route-line {display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:start;gap:5px 7px;padding:10px 0;border-top:1px solid #edf1ee}
+.plan-route-line:first-child {border-top:0}
+.plan-route-dot {width:7px;height:7px;border-radius:50%;margin-top:6px;background:var(--plan-accent);color:transparent;font-size:0}
+.plan-route-line > div {min-width:0}
+.plan-route-line strong,.plan-route-line > div > span {display:block;overflow-wrap:anywhere}
+.plan-route-line strong {font-size:14px;line-height:1.35}
+.plan-route-line > div > span {color:#4d6358;margin-top:3px;font-size:12px;line-height:1.45}
+.plan-route-line .button {align-self:center;min-height:42px;padding:4px 7px;font-size:12px;white-space:nowrap}
+.plan-route-done {grid-column:2/-1;color:#255e40;font-size:11px}
+.plan-onboard {padding:14px;border:1px solid #dbe7df;border-radius:13px;background:#fafcf9}
+.plan-onboard h3 {font-size:16px;margin-bottom:4px}
+.plan-onboard p {color:#4d6358;font-size:13px;line-height:1.5}
+@media(max-width:920px){.plan-route-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.plan-route-card[data-tone="purple"]{grid-column:1/-1}}
+@media(max-width:600px){.today-plan.today-plan-v2{gap:10px}.plan-route-grid,.plan-hero-grid {grid-template-columns:minmax(0,1fr)}.plan-hero-unit {padding:8px 10px}.plan-route-art{width:65%}.plan-hero-meta{margin-bottom:10px}.plan-hero-actions{margin-top:11px}.plan-route-card[data-tone="purple"]{grid-column:auto}}

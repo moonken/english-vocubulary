@@ -322,29 +322,52 @@
       +'<form class="today-range" id="today-position"><label>可选：记下跟读位置<input type="text" name="position" maxlength="70" value="'+esc(follow.position||"")+'" placeholder="例如 06:20 或课本第 58 页"></label><button type="submit" class="button button-ghost">记到这里</button></form></div>';
   }
   let adjusting=false,manualWords=false,bookNotice=null;
+  const planDateFormat=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",month:"long",day:"numeric",weekday:"short"});
+  const routeArt='<svg class="plan-route-art" viewBox="0 0 360 240" fill="none" aria-hidden="true"><path d="M10 222C105 222 99 173 168 173S237 86 272 86H356" stroke="currentColor" stroke-width="2"/><path d="M63 240C141 231 194 213 194 147S245 33 360 33M135 240C209 219 241 180 241 141S286 74 360 71M255 239C288 171 300 151 360 143" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><circle cx="168" cy="173" r="7" fill="#e8cf9c"/><circle cx="272" cy="86" r="6" fill="#e8cf9c"/><circle cx="241" cy="141" r="5" fill="#99cbb3"/></svg>';
+  function planLine(title,detail,control="",complete=false){
+    return '<li class="plan-route-line"><span class="plan-route-dot" aria-hidden="true"></span><div><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'+control+(complete?'<span class="plan-route-done">已完成</span>':"")+'</li>';
+  }
+  function routeCard(number,title,description,items,tone){
+    return '<article class="plan-route-card" data-tone="'+tone+'"><header><span class="plan-route-index">'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div></header><ul>'+items+'</ul></article>';
+  }
   function renderPlan(d){
     const {t}=exerciseState(d),u=unitsBy.get(d.unit);
-    const confirmed=hasUnit(d), words=suggestedWords(d), book=d.book.length?d.book:words;
-    const selected=book.slice(0,3).map(w=>esc(w.word)).join("、")+(book.length>3?"…":"");
-    const tasks=[d.review.length?d.review.length+" 个复习词":"",book.length?book.length+" 个课本词":"",d.teacher.length?d.teacher.length+" 个作业词":"","1 道语法题","1 道附录题","说写各 1 句","跟读 2 句","小测"].filter(Boolean).join(" · ");
+    const confirmed=hasUnit(d),words=suggestedWords(d),book=d.book.length?d.book:words;
+    const preview=rows=>rows.slice(0,3).map(w=>w.word).join("、")+(rows.length>3?" 等":"");
+    const visible=order.filter(x=>x==="book"?book.length:x==="teacher"||x==="review"?d[x].length:true);
+    const stages=visible.length+1;
+    const finished=d.planned?visible.filter(x=>done(d,x)).length+Number(Boolean(d.postQuiz?.complete)):0;
+    const next=visible.find(x=>!done(d,x));
+    const summary=!confirmed?"先选课本单元，以后每天接着这个单元学。":d.postQuiz?.complete&&finished===stages?"今天的任务已完成，可以回看小测。":d.planned?"接着做："+(labels[next]||"今日小测"):"先背词，再练用法，最后做个小测。";
+    const hero='<header class="plan-hero">'+routeArt+'<div class="plan-hero-meta">'+go("dashboard","← 首页")+'<time datetime="'+dayKey()+'">'+esc(planDateFormat.format(new Date()))+'</time></div>'
+      +'<div class="plan-hero-grid"><div><p class="plan-hero-tag">今日学习</p><h2 id="today-stage-title" tabindex="-1">'+(!confirmed?"从课本单元开始":"今天的学习路线")+'</h2><p class="plan-hero-intro">'+summary+'</p>'
+      +(confirmed?'<div class="plan-hero-actions">'+action("start",finished===stages?"看小测结果":d.planned?"继续学习":"开始学习",true)+'<span>'+(d.planned?finished+' / '+stages+' 项已完成':stages+' 项学习任务')+'</span></div>':"")
+      +'</div><div class="plan-hero-unit">'+unitPicker(d)+'</div></div></header>';
+    const vocab=planLine("复习旧词",d.review.length?d.review.length+" 个到期词"+(d.extraDue?"，还有 "+d.extraDue+" 个稍后复习":""):"今天没有到期词","",Boolean(d.review.length&&done(d,"review")))
+      +planLine("课本生词",book.length?book.length+" 个课本词 · "+preview(book):d.skipBook?"今天跳过课本词":"本单元没有待背的课本词",action("open-book-picker",book.length?"改词":"选词",false,'aria-label="选课本词"'),Boolean(d.book.length&&done(d,"book")))
+      +planLine("老师布置的词",d.teacher.length?d.teacher.length+" 个作业词 · "+preview(d.teacher):"还没选作业词",go("assignment",d.teacher.length?"改词单":"选老师词"),Boolean(d.teacher.length&&done(d,"teacher")));
+    const practice=planLine("一个语法点",t?.title||"今天的语法练习","",done(d,"grammar"))
+      +planLine("附录小练习",appendixCardFor(d).title+" · 1 题","",done(d,"appendix"))
+      +planLine("每日两句",sentenceLesson(d)[0]+" · 说一句，写一句","",done(d,"sentence"))
+      +planLine("课文跟读","第 "+u.reading[0]+" 页 · 跟读开头两句","",done(d,"follow"));
+    const quiz=planLine("今日小测",d.postQuiz?.complete?"已作答，可回看结果":"学完就测，看看哪里还不熟","",Boolean(d.postQuiz?.complete));
+    const overview=confirmed?'<section class="today-quick-preview plan-route" aria-label="今天的学习任务"><div class="plan-route-heading"><h2>今天怎么学</h2><span>按顺序来，也可以中途回来接着学</span></div><div class="plan-route-grid">'
+      +routeCard("01","先把词记住","复习和新词",vocab,"green")+routeCard("02","把英语用起来","语法、说写、跟读",practice,"gold")+routeCard("03","用小测收尾","边学边检验",quiz,"purple")+'</div></section>':'<section class="plan-onboard"><h3>选好单元，就能开始</h3><p>课本新词、老师作业、说写跟读都在这里。每天会接着上一次的进度。</p></section>';
+    const controls=renderPlanSettings(d,confirmed,book,words,t,u);
+    return '<section class="today-plan today-plan-v2">'+hero+controls+overview+'</section>';
+  }
+  function renderPlanSettings(d,confirmed,book,words,t,u){
     const due=d.review.length+' 个旧词'+(d.extraDue?'（其余 '+d.extraDue+' 个留在复习队列）':'');
-    return '<section class="panel today-plan today-quick-plan">'+go("dashboard","← 回首页")
-      +'<h2>'+(!confirmed?"第一次来？选一下课本单元":"今天就学这些")+'</h2>'+unitPicker(d)
-      +(!confirmed?'<p class="muted">选一次就好，以后会记住。选好后就能开始。</p>':
-         '<div class="today-quick-preview"><strong>今天的安排</strong><p>'+esc(tasks)+'</p>'
-         +(selected?'<small>'+(words.length?"建议课本词：":"已选课本词：")+selected+'</small>':"")
-         +'<div class="today-pick-shortcuts">'+action("open-book-picker","选课本词")+go("assignment",d.teacher.length?"改老师词单":"选老师词")+'</div></div>'
-         +'<div class="today-plan-start">'+action("start",d.planned?"继续学习":"按这个计划开始",true)+'</div>')
-      +'<details id="today-plan-custom" '+(adjusting?"open":"")+'><summary>调整计划</summary>'
+    return '<details id="today-plan-custom" '+(adjusting?"open":"")+'><summary>调整计划</summary>'
       +'<div class="today-plan-line"><b>1 · 到期复习</b><span>'+due+'</span></div>'
       +(confirmed?'<div class="today-plan-line"><b>2 · 课本生词</b><span>'+book.length+' 个词</span><div class="today-plan-setting">'+bookPicker(d)
-         +(!d.book.length?(d.skipBook?action("restore-book","带上建议的课本词"):words.length?action("skip-book","今天不加课本词"):""):"")+'</div></div>':"")
+         +(!d.book.length?(d.skipBook?action("restore-book","带上建议的课本词"):words.length?action("skip-book","今天不加课本词"):""):d.book.some(w=>!known(d.checks,canon(w.word)))?action("skip-book","今天不再加课本词"):"")+'</div></div>':"")
       +'<div class="today-plan-line"><b>3 · 老师词单</b><span>'+d.teacher.length+' 个词</span><div class="today-plan-setting">'+(d.teacher.length?'<p class="today-teacher-preview">'+d.teacher.slice(0,8).map(w=>esc(w.word)).join("、")+(d.teacher.length>8?"…":"")+'</p>':"")
       +(!confirmed?go("assignment","去选老师布置的词"):"")+'</div></div>'
       +(confirmed?'<div class="today-plan-line"><b>4 · 语法</b><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></div>'
       +'<div class="today-plan-line"><b>5 · 附录小练习</b><span>'+esc(appendixCardFor(d).title)+' · 1 题</span></div>'
       +'<div class="today-plan-line"><b>6 · 每日两句</b><span>'+esc(sentenceLesson(d)[0])+' · 一说一写</span></div>'
-      +'<div class="today-plan-line"><b>7 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>':"")+'</details></section>';
+      +'<div class="today-plan-line"><b>7 · B 站跟读</b><span>'+esc(u?.label||"")+' · 跟课本单元走</span></div>':"")+'</details>';
   }
   function keepPlanDetails(){
     adjusting=Boolean(root.querySelector("#today-plan-custom")?.open);
@@ -486,7 +509,14 @@
       const picker=root.querySelector("#today-book-picker");picker?.querySelector("summary")?.focus();
       return;
     }
-    if(cmd==="skip-book"||cmd==="restore-book")d.skipBook=cmd==="skip-book";
+    if(cmd==="skip-book"||cmd==="restore-book"){
+      d.skipBook=cmd==="skip-book";
+      if(d.skipBook)d.book=d.book.filter(w=>known(d.checks,canon(w.word)));
+      else if(d.planned){
+        const {u,next}=labelCourse(d);
+        addWords(d,u.rows.slice(next,next+3));
+      }
+    }
     if(cmd==="quiz-answer"||cmd==="quiz-forgot")postQuizAnswer(d,cmd==="quiz-forgot"?"":d.postQuiz?.deck[d.postQuiz.index]?.options?.[Number(b.dataset.opt)]);
     if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&allLearned(d)){
       if(d.postQuiz.index+1>=d.postQuiz.deck.length)d.postQuiz.complete=true;
