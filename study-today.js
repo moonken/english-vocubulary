@@ -31,8 +31,15 @@
     duration:times[b.id][i],reading:readings[b.id][i]
   })));
   const unitsBy=new Map(units.map(u=>[u.id,u]));
-  const order=["review","book","teacher","grammar","appendix","sentence","follow"];
-  const labels={review:"到期复习",book:"课本生词",teacher:"老师指定的词",grammar:"一个语法点",appendix:"附录小练习",sentence:"每日两句",follow:"B 站课文跟读"};
+  // IDs listed in the public Douyin collection, in episode order. No video is embedded or rehosted.
+  const mediaSeries={
+    video:{name:"每日一练",collection:"语法口诀和大招",url:"https://www.douyin.com/collection/6923153816590223363/1",total:246,clips:[["6920572678986419468","英语介词里的「过」"],["6917019295306370307","一个英语小知识"],["6909227976240450819","英语时态梳理"],["6906867706344099084","坐公交用 in 还是 on？"],["6903130997701840132","in、on、at 怎么用"],["6897971814098586892","常用英文疑问词"],["6926670155124591883","everyday 和 every day"],["6930384726565932295","go to school 还是 go to the school？"],["6932606638616530189","在床上用 in 还是 on？"],["6944852681924152589","「开灯」用英语怎么说？"],["6949303647473896717","英文的「也」怎么说？"],["6951530901817920799","0.5 米用 meter 还是 meters？"]]},
+    speaking:{name:"每日口语",collection:"每天学5句日常口语",url:"https://www.douyin.com/collection/6923155262186457100/1",total:8,clips:[["6908703111318113548","5 句日常口语"],["6898723795364744459","5 句日常口语"],["6854460272170618124","5 句日常口语"],["6930010683669007624","5 句日常口语"],["6931884065595395342","5 句日常口语"],["6940270349892259108","5 句日常口语"]]}
+  };
+  const mediaKinds=new Set(Object.keys(mediaSeries));
+  data.mediaCursor||={};
+  const order=["review","book","teacher","grammar","appendix","sentence","follow","video","speaking"];
+  const labels={review:"到期复习",book:"课本生词",teacher:"老师指定的词",grammar:"一个语法点",appendix:"附录小练习",sentence:"每日两句",follow:"B 站课文跟读",video:"每日一练",speaking:"每日口语"};
   const wordsPhase=new Set(order.slice(0,3));
   const grammar=window.GRAMMAR_TOPICS||[];
   const gramBy=new Map(grammar.map(t=>[t.id,t]));
@@ -155,7 +162,7 @@
         if(prev.follow?.position)d.follow={position:prev.follow.position,unit:prev.follow.unit||prev.unit};
         if(order.includes(prev.phase)&&prev.lastActive!==false){
           // Resume unfinished assigned work, without treating a new day as a completed old task.
-          const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="appendix"?Boolean(d.appendix):prev.phase==="sentence"?Boolean(d.sentence):prev.phase==="follow"?!prev.follow?.done:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
+          const still=prev.phase==="book"?d.book.length:prev.phase==="teacher"?d.carryTeacher.length:prev.phase==="grammar"?Boolean(d.grammar.id):prev.phase==="appendix"?Boolean(d.appendix):prev.phase==="sentence"?Boolean(d.sentence):prev.phase==="follow"?!prev.follow?.done:mediaKinds.has(prev.phase)?!prev.media?.[prev.phase]?.settled:(prev.review||[]).some(w=>!known(prev.checks,canon(w.word)));
           if(still)d.phase=prev.phase;
         }
         for(const [k,v] of Object.entries(prev.seen||{}))if(!known(prev.checks,k))d.seen[k]=v;
@@ -167,6 +174,10 @@
     d.appendix||={sequence:data.appendixCursor};
     // An in-flight or submitted quiz from the previous release should remain where it was.
     if(!d.sentence&&d.postQuiz)d.sentence={unit:d.unit,index:0,complete:true,legacy:true};
+    if(d.postQuiz&&!d.media){
+      d.media={};
+      for(const kind of mediaKinds)mediaState(d,kind).settled="legacy";
+    }
     sentenceState(d);
     const ass=lesson();
     if(!d.planned||d.editing)d.teacher=unique([...(d.carryTeacher||[]),...ass.words]);
@@ -198,6 +209,7 @@
   function stageList(d,phase){return d[phase]||[];}
   function count(d,phase){const list=stageList(d,phase);return [list.filter(w=>known(d.checks,canon(w.word))).length,list.length];}
   function done(d,phase){
+    if(mediaKinds.has(phase))return Boolean(d.media?.[phase]?.settled);
     if(phase==="grammar")return Boolean(d.grammar.complete);
     if(phase==="appendix")return Boolean(d.appendix.complete);
     if(phase==="sentence")return Boolean(d.sentence?.complete);
@@ -355,6 +367,27 @@
       +(follow.done?action("next-stage","下一项"):action("follow-done","我已跟读完"))+'</div>'
       +'<form class="today-range" id="today-position"><label>可选：记下跟读位置<input type="text" name="position" maxlength="70" value="'+esc(follow.position||"")+'" placeholder="例如 06:20 或课本第 58 页"></label><button type="submit" class="button button-ghost">记到这里</button></form></div>';
   }
+  function mediaState(d,kind){
+    d.media||={};
+    return d.media[kind]||=( {index:data.mediaCursor[kind]||0,settled:""} );
+  }
+  function mediaEpisode(d,kind){
+    const series=mediaSeries[kind], saved=mediaState(d,kind), n=saved.index%series.total+1;
+    const [id,topic]=series.clips[n-1]||[];
+    return {series,saved,n,topic,url:id?"https://www.douyin.com/video/"+id:series.url,linked:Boolean(id)};
+  }
+  function mediaCard(d,kind){
+    const {series,saved,n,topic,url,linked}=mediaEpisode(d,kind);
+    const already=saved.settled==="watched";
+    const detail=kind==="video"?"看完试着说一句：这条讲了什么用法？":"看完挑一句你用得上的，跟读两遍。";
+    return '<h2 id="today-stage-title" tabindex="-1">'+series.name+'</h2><div class="today-follow today-video"><span class="section-kicker">抖音 · 英语雪梨老师</span><h3>'+(saved.index>=series.total?'复习 · ':"")+'第 '+n+' 集'+(topic?' · '+esc(topic):"")+'</h3><p>'+esc(series.collection)+'</p>'
+      +(!linked?'<p>打开合集后，在选集列表里点第 '+n+' 集。</p>':"")+'<p>'+detail+'</p><div class="today-buttons"><a class="button button-primary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+(linked?"去抖音看这一集":"打开抖音合集")+' ↗</a>'
+      +(already?action("resume","回到学习"):action("media-done","我看完了",false,'data-kind="'+kind+'"')+(saved.settled?action("resume","回到学习"):action("media-skip","今天先跳过",false,'data-kind="'+kind+'"')))+ '</div></div>';
+  }
+  function mediaPlanLine(d,kind){
+    const {series,saved,n,topic}=mediaEpisode(d,kind);
+    return planLine(series.name,(saved.settled==="skip"?"今日已跳过 · ":"")+"第 "+n+" 集"+(topic?" · "+topic:" · 抖音合集"),"",saved.settled==="watched");
+  }
   let bookEditing=false;
   const planDateFormat=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",month:"long",day:"numeric",weekday:"short"});
   const routeArt='<svg class="plan-route-art" viewBox="0 0 360 240" fill="none" aria-hidden="true"><path d="M10 222C105 222 99 173 168 173S237 86 272 86H356" stroke="currentColor" stroke-width="2"/><path d="M63 240C141 231 194 213 194 147S245 33 360 33M135 240C209 219 241 180 241 141S286 74 360 71M255 239C288 171 300 151 360 143" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><circle cx="168" cy="173" r="7" fill="#e8cf9c"/><circle cx="272" cy="86" r="6" fill="#e8cf9c"/><circle cx="241" cy="141" r="5" fill="#99cbb3"/></svg>';
@@ -385,20 +418,21 @@
     const practice=planLine("一个语法点",t?.title||"今天的语法练习","",done(d,"grammar"),changeGrammar)
       +planLine("附录小练习",appendixCardFor(d).title+" · 1 题","",done(d,"appendix"))
       +planLine("每日两句",sentenceLesson(d)[0]+" · 说一句，写一句","",done(d,"sentence"))
-      +planLine("课文跟读","第 "+u.reading[0]+" 页 · 跟读开头两句","",done(d,"follow"));
+      +planLine("课文跟读","第 "+u.reading[0]+" 页 · 跟读开头两句","",done(d,"follow"))
+      +[...mediaKinds].map(kind=>mediaPlanLine(d,kind)).join("");
     const quiz=planLine("今日小测",d.postQuiz?.complete?"已作答，可回看结果":"学完就测，看看哪里还不熟","",Boolean(d.postQuiz?.complete));
     const overview=confirmed?'<section class="today-quick-preview plan-route" aria-label="今天的学习任务"><div class="plan-route-heading"><h2>今天怎么学</h2><span>按顺序来，也可以中途回来接着学</span></div>'+(bookEditing?bookPicker(d):"")+'<div class="plan-route-grid">'
       +routeCard("01","先把词记住","复习和新词",vocab,"green")+routeCard("02","把英语用起来","语法、说写、跟读",practice,"gold")+routeCard("03","用小测收尾","边学边检验",quiz,"purple")+'</div></section>':'<section class="plan-onboard plan-route" aria-label="今天怎么学"><h3>今天怎么学</h3><p>选好单元就能看到新词和练习。也可以先选老师布置的词。</p>'+teacherPicker(d.teacher.length?"改老师词":"选老师词")+'</section>';
     return '<section class="today-plan today-plan-v2">'+hero+overview+'</section>';
   }
-  const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",sentence:"两句",follow:"跟读",quiz:"小测"};
+  const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",sentence:"两句",follow:"跟读",video:"视频",speaking:"口语",quiz:"小测"};
   let peek=null;
   const allLearned=d=>order.every(x=>done(d,x));
   function taskNavigation(d,phase){
     return '<nav class="today-task-nav" aria-label="学习任务">'+[...order,"quiz"].map((x,i)=>{
       const empty=wordsPhase.has(x)&&!stageList(d,x).length;
       const finished=x==="quiz"?d.postQuiz?.complete:done(d,x);
-      const stateText=x===phase?"当前":empty?"未安排":finished?(wordsPhase.has(x)?"可测试":"已完成"):x==="quiz"?"学完解锁":"待学习";
+      const stateText=x===phase?"当前":empty?"未安排":finished?(wordsPhase.has(x)?"可测试":mediaKinds.has(x)&&d.media[x]?.settled!=="watched"?"可补看":"已完成"):x==="quiz"?"学完解锁":"待学习";
       return '<button type="button" data-today-action="jump" data-stage="'+x+'" '+(x===phase?'aria-current="step" ':"")+(x==="quiz"&&!allLearned(d)?"disabled ":"")+'><b>'+(i+1)+' '+navLabels[x]+'</b><small>'+stateText+'</small></button>';
     }).join("")+'</nav>';
   }
@@ -538,19 +572,19 @@
     const w=!checking&&!peek&&!inQuiz&&wordsPhase.has(d.phase)?focusWord(d):null;
     const showingWord=w&&d.phase!=="review"&&!known(d.seen,canon(w.word))?.recall;
     const keys=new Set([...d.review,...d.book,...d.teacher].map(x=>canon(x.word)));
-    const n=[...keys].filter(k=>known(d.checks,k)).length+Number(done(d,"grammar"))+Number(done(d,"appendix"))+Number(done(d,"sentence"))+Number(done(d,"follow"));
+    const n=[...keys].filter(k=>known(d.checks,k)).length+Number(done(d,"grammar"))+Number(done(d,"appendix"))+Number(done(d,"sentence"))+Number(done(d,"follow"))+[...mediaKinds].filter(kind=>done(d,kind)).length;
     const total=vocab?vocab.rows.length:inQuiz?z.deck.length:keys.size+order.length-wordsPhase.size;
     const position=vocab?vocab.index+1:inQuiz?Math.min(z.index+1,total):Math.min(n+1,total);
     const header='<header class="study-header today-focus-header">'+action("edit","← 返回计划")+'<div class="study-round"><div class="study-title"><strong>'+(checking?"词汇检查":inQuiz?"今日小测":"今日学习计划")+'</strong><span>'+position+' / '+total+'</span></div><div class="study-progress" role="progressbar" aria-label="当前进度" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+position+'"><i style="width:'+100*position/total+'%"></i></div></div>'
       +(showingWord?action("favorite",state.wordbook.includes(detailId(w))?"✓ 已收藏":"＋ 生词本",false,'aria-pressed="'+state.wordbook.includes(detailId(w))+'"'):"<span></span>")+'</header>';
     const last=d.lastResult;
     const feedback=!checking&&!inQuiz&&!peek&&last?'<p class="today-focus-feedback" role="status">'+(last.grammar?"语法答对了！":'<b lang="en">'+esc(last.word)+'</b> · '+(last.right?(last.self?"已标记认识":"答对了")+(last.due?"，下次复习 "+esc(last.due):""):"明天再复习"))+'</p>':"";
-    const peekContent=peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+(wordsPhase.has(peek)?vocabTestButtons(d,peek):"")+'</div>':"";
+    const peekContent=mediaKinds.has(peek)?mediaCard(d,peek):peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+(wordsPhase.has(peek)?vocabTestButtons(d,peek):"")+'</div>':"";
     root.innerHTML=header+taskNavigation(d,phase);
     if(checking){root.innerHTML+='<section class="panel study-main today-single">'+(vocab?vocabTestCard(d,vocab):vocabHub(d))+'</section>';return;}
     root.innerHTML+=vocabLauncher(d)+(!inQuiz?'<p class="today-stage-label">'+labels[phase]+'</p>':"")+wordGroupNavigation(d,w)+feedback
       +(peek||inQuiz?'<section class="panel study-main today-single">'+(peek?peekContent:postQuizCard(d))+'</section>'
-      :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):d.phase==="appendix"?appendixCard(d):d.phase==="sentence"?sentenceCard(d):followCard(d))+'</section>');
+      :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):d.phase==="appendix"?appendixCard(d):d.phase==="sentence"?sentenceCard(d):mediaKinds.has(d.phase)?mediaCard(d,d.phase):followCard(d))+'</section>');
     if(w)positionCurrentWord();
   }
   function addWords(d,items){
@@ -696,11 +730,20 @@
         d.lastResult=null;
       }
     }
+    if((cmd==="media-done"||cmd==="media-skip")&&mediaKinds.has(b.dataset.kind)&&(d.phase===b.dataset.kind||peek===b.dataset.kind)){
+      const kind=b.dataset.kind, clip=mediaState(d,kind);
+      if(cmd==="media-done"&&clip.settled!=="watched"){
+        clip.settled="watched";
+        data.mediaCursor[kind]=Math.max(data.mediaCursor[kind]||0,clip.index+1);
+      }
+      if(cmd==="media-skip"&&!clip.settled)clip.settled="skip";
+      peek=null;d.lastResult=null;
+    }
     if(cmd==="follow-done"){const position=root.querySelector("#today-position input")?.value.trim();d.follow={...d.follow,unit:d.unit,position,done:true};d.lastResult=null;}
     save();render();playIfWordChanged(previous);
     if(cmd==="skip-book"||cmd==="restore-book")root.querySelector(".plan-route [data-today-action=open-book-picker]")?.focus();
     if(cmd==="recall")root.querySelector("#today-answer input")?.focus({preventScroll:true});
-    if(["start","edit","familiar","unfamiliar","forgot","follow-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next","vocab-hub","vocab-test","vocab-redo","vocab-exit","vocab-forgot","vocab-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
+    if(["start","edit","familiar","unfamiliar","forgot","follow-done","media-done","media-skip","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next","vocab-hub","vocab-test","vocab-redo","vocab-exit","vocab-forgot","vocab-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("pointerover",e=>{
