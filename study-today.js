@@ -229,19 +229,17 @@
   }
   function bookPicker(d){
     const {u,last,next}=labelCourse(d);
-    const chosen=new Map(d.book.map(w=>[canon(w.word),w]));
-    const q=bookSearch.trim().toLowerCase();
-    return '<details id="today-book-picker" class="today-picker" '+(manualWords?"open":"")+'><summary>按课堂进度自选</summary>'
+    const prior=bookNotice?.unit===u.id?bookNotice:null;
+    const from=prior?prior.from-1:Math.min(next,u.rows.length-1), amount=prior?prior.amount:Math.min(3,u.rows.length-from);
+    return '<details id="today-book-picker" class="today-picker" '+(manualWords?"open":"")+'><summary>按课堂进度选一段</summary>'
       +'<p class="muted">'+(Number.isInteger(last)?'上次练到 '+esc(u.rows[last]?.word||"")+"。":"从今天课堂学到的部分开始。")+(next<u.rows.length?' 可从 '+esc(u.rows[next].word)+' 接着选。':' 这个单元已经练到词表末尾。')+'</p>'
-      +'<form id="today-book-add" class="today-range"><label>从哪个词开始<select name="from">'+u.rows.map((w,i)=>'<option value="'+(i+1)+'" '+(i===Math.min(next,u.rows.length-1)?"selected":"")+'>'+esc(w.word)+'</option>').join("")+'</select></label><label>要背几个<input name="amount" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(3,Math.max(u.rows.length-next,1))+'" required></label><button type="submit" class="button button-ghost">加入这一段</button></form>'
-      +'<label class="today-select">单独找词<input id="today-book-search" type="search" value="'+esc(bookSearch)+'" placeholder="搜英文或中文"></label>'
-      +(d.book.length?'<p class="today-selection-summary">已选 '+d.book.length+' 个：'+d.book.slice(0,6).map(w=>esc(w.word)).join("、")+(d.book.length>6?" 等":"")+'</p>':'<p class="today-selection-summary">还没手动选词。勾选下方单词即可加入。</p>')
-      +'<p class="muted" id="today-book-empty" '+(u.rows.some(w=>w.word.toLowerCase().includes(q)||w.meaning.toLowerCase().includes(q))?"hidden":"")+'>本单元没有找到这个词。</p>'
-      +'<ul class="today-words">'+u.rows.map(w=>{
-        const k=canon(w.word),checked=chosen.has(k);
-        return '<li '+((w.word.toLowerCase().includes(q)||w.meaning.toLowerCase().includes(q))?"":"hidden")+'><label><input type="checkbox" data-today-pick="'+w.index+'" '+(checked?"checked":"")+' '+(checked&&known(d.checks,k)?"disabled":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></label></li>';
-      }).join("")+'</ul>'
-      +(d.book.some(w=>w.unit!==u.id)?'<p class="muted">其他单元选过的词</p><ul class="today-selected">'+d.book.filter(w=>w.unit!==u.id).map(w=>'<li>'+esc(w.word)+(!known(d.checks,canon(w.word))?action("remove-book","移除",false,'data-word="'+esc(canon(w.word))+'"'):"")+'</li>').join("")+'</ul>':"")+'</details>';
+      +'<form id="today-book-add" class="today-range"><label>从哪个词开始<select name="from">'+u.rows.map((w,i)=>'<option value="'+(i+1)+'" '+(i===from?"selected":"")+'>'+esc(w.word)+'</option>').join("")+'</select></label><label>要背几个<input name="amount" type="number" min="1" max="'+u.rows.length+'" value="'+amount+'" required></label><button type="submit" class="button button-ghost">用这段课本词</button></form>'
+      +'<p id="today-book-preview" class="muted" aria-live="polite">'+rangeSummary(u.rows.slice(from,from+amount))+'</p>'
+      +(d.book.length?'<p class="today-selection-summary">已选 '+d.book.length+' 个：'+d.book.slice(0,6).map(w=>esc(w.word)).join("、")+(d.book.length>6?" 等":"")+'</p>':"")
+      +'</details>';
+  }
+  function rangeSummary(rows){
+    return rows.length?'将选 '+rows.length+' 个：'+esc(rows[0].word)+(rows.length>1?' → '+esc(rows.at(-1).word):''):'请输入有效的数量。';
   }
   function focusWord(d){
     const list=stageList(d,d.phase);
@@ -321,7 +319,7 @@
       +(follow.done?action("next-stage","下一项"):action("follow-done","我已跟读完"))+'</div>'
       +'<form class="today-range" id="today-position"><label>可选：记下跟读位置<input type="text" name="position" maxlength="70" value="'+esc(follow.position||"")+'" placeholder="例如 06:20 或课本第 58 页"></label><button type="submit" class="button button-ghost">记到这里</button></form></div>';
   }
-  let adjusting=false,manualWords=false,bookSearch="";
+  let adjusting=false,manualWords=false,bookNotice=null;
   function renderPlan(d){
     const {t}=exerciseState(d),u=unitsBy.get(d.unit);
     const confirmed=hasUnit(d), words=suggestedWords(d), book=d.book.length?d.book:words;
@@ -497,7 +495,6 @@
       if(!d.planned)addWords(d,suggestedWords(d));
       d.planned=true;d.editing=false;d.lastActive=true;
     }
-    if(cmd==="remove-book")d.book=d.book.filter(x=>canon(x.word)!==b.dataset.word||known(d.checks,b.dataset.word));
     if(cmd==="more-review"){peek=null;fillReview(d,dayKey(),true);d.phase="review";d.lastResult=null;}
     if(cmd==="familiar"||cmd==="unfamiliar")grade(d,cmd==="familiar",true);
     if(cmd==="recall"&&w){
@@ -533,17 +530,12 @@
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("input",e=>{
-    if(e.target.id==="today-book-search"){
-      bookSearch=e.target.value;
-      const query=bookSearch.trim().toLowerCase();
-      const {u}=labelCourse(data.days[dayKey()]);
-      let found=0;
-      for(const box of root.querySelectorAll("[data-today-pick]")){
-        const w=u.rows[Number(box.dataset.todayPick)];if(!w)continue;
-        const match=w.word.toLowerCase().includes(query)||w.meaning.toLowerCase().includes(query);
-        box.closest("li").hidden=!match;if(match)found++;
-      }
-      root.querySelector("#today-book-empty").hidden=Boolean(found);
+    if(e.target.closest("#today-book-add")){
+      const d=data.days[dayKey()]||today(), {u}=labelCourse(d), form=root.querySelector("#today-book-add");
+      const {from,amount}=form.elements, start=Number(from.value)-1, n=Number(amount.value);
+      const rows=Number.isInteger(n)&&n>0&&n<=u.rows.length ? u.rows.slice(start,start+n) : [];
+      const preview=root.querySelector("#today-book-preview");
+      if(preview)preview.innerHTML=rangeSummary(rows);
       return;
     }
     if(e.target.id!=="today-sentence-draft")return;
@@ -557,19 +549,14 @@
       data.preferredUnit=el.value;
       if(d.unit!==el.value){
         d.followByUnit||={};if(d.follow.unit===d.unit)d.followByUnit[d.unit]=d.follow;
-        bookSearch="";d.unit=el.value;d.follow=d.followByUnit[d.unit]||{};
+        d.unit=el.value;d.follow=d.followByUnit[d.unit]||{};
         if(!d.grammar.id&&!d.grammar.complete)d.grammar={};
       }
     }else if(el.id==="today-grammar"&&gramBy.has(el.value)){
       d.grammar={id:el.value};
-    }else if(el.dataset.todayPick!==undefined){
-      const w=unitsBy.get(d.unit)?.rows[Number(el.dataset.todayPick)];
-      if(w&&el.checked)addWords(d,[w]);
-      else if(w&&!known(d.checks,canon(w.word)))d.book=d.book.filter(x=>canon(x.word)!==canon(w.word));
     }else return;
-    save();const keep=el.dataset.todayPick;render();
-    if(keep!==undefined){const p=root.querySelector(".today-picker");if(p)p.open=true;p?.querySelector('[data-today-pick="'+keep+'"]')?.focus({preventScroll:true});}
-    else root.querySelector("#"+el.id)?.focus({preventScroll:true});
+    save();render();
+    root.querySelector("#"+el.id)?.focus({preventScroll:true});
   });
   root.addEventListener("submit",e=>{
     e.preventDefault();
@@ -578,7 +565,12 @@
     if(e.target.id==="today-book-add"){
       const {u}=labelCourse(d), from=Number(f.get("from")), amount=Number(f.get("amount"));
       if(!(Number.isInteger(from)&&Number.isInteger(amount)&&from>=1&&amount>=1))return;
-      addWords(d,u.rows.slice(from-1,from-1+amount));
+      const picked=u.rows.slice(from-1,from-1+amount);if(!picked.length)return;
+      // Replacing a planned span does not remove work already done or carried from other units.
+      d.book=unique([...d.book.filter(x=>x.unit!==u.id||known(d.checks,canon(x.word))),...picked]);
+      d.skipBook=false;d.candidate=null;
+      bookNotice={unit:u.id,from,amount};
+
     } else if(e.target.id==="today-answer"){
       const w=focusWord(d), value=canon(f.get("word"));if(!w||!value)return;
       const alt=Array.isArray(w.alt)?w.alt:typeof w.alt==="string"?[w.alt]:[];

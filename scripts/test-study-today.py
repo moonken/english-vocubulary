@@ -39,8 +39,6 @@ with sync_playwright() as pw:
         p.locator('#view-assignment [data-nav=study-today]').click()
         def click(action):
             p.locator('[data-today-action="'+action+'"]').click()
-        def pick(word):
-            p.locator('.today-words').get_by_text(word,exact=True).locator('..').locator('input').check()
         def ledger():
             return p.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",key)
         def same_card(word):
@@ -48,8 +46,12 @@ with sync_playwright() as pw:
         expect(p.locator(".today-plan-line")).to_have_count(7)
         p.locator("#today-unit").select_option("6a-4")
         adjust()
-        p.get_by_text("按课堂进度自选",exact=True).click()
-        pick("warm up")
+        p.get_by_text("按课堂进度选一段",exact=True).click()
+        expect(p.locator("#today-book-picker input[type=checkbox]")).to_have_count(0)
+        p.locator('#today-book-add select[name="from"]').select_option(label="warm up")
+        p.locator('#today-book-add input[name="amount"]').fill("1")
+        expect(p.locator("#today-book-preview")).to_have_text("将选 1 个：warm up")
+        p.locator('#today-book-add button[type=submit]').click()
         click("start")
         expect(p.locator(".today-plan")).to_have_count(0)
         same_card("warm up")
