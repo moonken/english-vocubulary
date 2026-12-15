@@ -55,6 +55,11 @@ with sync_playwright() as pw:
         click("start")
         expect(p.locator(".today-plan")).to_have_count(0)
         same_card("warm up")
+        phrase=p.locator(".today-phonics-phrase")
+        words=phrase.locator(".today-phrase-word")
+        expect(words).to_have_count(2)
+        assert phrase.evaluate("(e)=>parseFloat(getComputedStyle(e).columnGap)")>=10
+        assert phrase.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
         expect(p.locator(".today-focus .study-title span")).to_have_text("1 / 6")
         expect(p.locator(".today-task-nav [aria-current=step]")).to_have_attribute("data-stage","book")
         expect(p.locator(".today-task-nav [data-stage=quiz]")).to_be_disabled()

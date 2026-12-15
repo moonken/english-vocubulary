@@ -161,10 +161,11 @@
     return {segments,split,ipa:hit.phonetic,parts:chunks.map((parts,i)=>({parts:parts.map(([t,k])=>[alias==="recognize"&&canon(value)==="recognise"?t.replace("z","s"):t,k]),ipa:aligned[i]?.ipa||""}))};
   }
   function phonicsGroups(word) {
-    const exact=phonicsWord(word);
+    const words=pronounce(word).split(/\s+/u);
+    const exact=words.length===1?phonicsWord(word):null;
     if (exact) return [exact];
     const compounds={everyone:["every","one"],someone:["some","one"],anyone:["any","one"]};
-    return (compounds[canon(word)] || pronounce(word).split(/\s+/)).map(part=>{
+    return (compounds[canon(word)] || words).map(part=>{
       const entry=phonicsWord(part);
       // Phrase components are shown in their reference form, not as connected-speech IPA.
       return entry || {split:[part],segments:[],ipa:""};

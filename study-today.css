@@ -101,3 +101,8 @@
 .today-pick-shortcuts .button {min-height:40px}
 .today-range select,.today-select input[type=search] {min-width:0;max-width:100%;padding:8px 9px;border:1px solid #a2beac;border-radius:8px;min-height:42px;background:white;color:#1d4233;font:inherit}
 .today-selection-summary {margin-top:8px;font-size:13px;color:var(--today-green);overflow-wrap:anywhere}
+
+/* Flex layout suppresses spaces between children; keep each word together and space the groups. */
+.today-phonics-phrase {column-gap:max(10px,.34em);row-gap:4px;align-items:flex-start;align-content:center}
+.today-phrase-word {display:inline-flex;align-items:flex-start;flex:0 1 auto;max-width:100%;column-gap:.08em;flex-wrap:wrap;justify-content:center}
+.today-phonics-phrase .today-plain-word {margin-inline:0}
