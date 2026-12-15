@@ -160,3 +160,18 @@
 .plan-onboard p {color:#4d6358;font-size:13px;line-height:1.5}
 @media(max-width:920px){.plan-route-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.plan-route-card[data-tone="purple"]{grid-column:1/-1}}
 @media(max-width:600px){.today-plan.today-plan-v2{gap:10px}.plan-route-grid,.plan-hero-grid {grid-template-columns:minmax(0,1fr)}.plan-hero-unit {padding:8px 10px}.plan-route-art{width:65%}.plan-hero-meta{margin-bottom:10px}.plan-hero-actions{margin-top:11px}.plan-route-card[data-tone="purple"]{grid-column:auto}}
+
+.plan-book-picker {padding:clamp(12px,2vw,20px);border:1px solid #cbded3;border-radius:15px;background:#fff;scroll-margin-top:64px}
+.plan-book-picker > header {display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:9px}
+.plan-book-picker > header h3 {font-size:20px;color:#22513d}
+.plan-book-picker > header p {font-size:13px;color:#506459}
+.plan-book-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;overflow:auto;max-height:min(45vh,370px);list-style:none;padding:3px;margin:0;scrollbar-gutter:stable}
+.plan-book-options label {display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 8px;align-content:center;min-height:46px;height:100%;padding:6px 8px;border:1px solid #e0ebe3;background:#fafcf9;border-radius:8px;cursor:pointer}
+.plan-book-options label:has(:checked) {border-color:#66a489;background:#edf7ef}
+.plan-book-options input {margin:2px 0 0;width:17px;height:17px;accent-color:#277252;grid-row:span 2}
+.plan-book-options b {font-size:14px;overflow-wrap:anywhere}
+.plan-book-options span {font-size:12px;color:#4d6358;overflow-wrap:anywhere}
+.plan-book-actions {display:flex;align-items:center;gap:10px;margin-top:10px}
+.plan-book-actions span {color:#426552;font-size:13px}
+.plan-route-card .plan-book-result {grid-column:2/-1;display:flex;gap:4px;flex-wrap:wrap;max-height:145px;overflow:auto;padding:3px 0;margin:0;scroll-margin-top:70px}
+.plan-book-result > li {padding:2px 6px;background:#eaf4ed;color:#2b513e;border-radius:5px;max-width:100%;overflow-wrap:anywhere;font-size:12px}

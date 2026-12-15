@@ -58,3 +58,13 @@
 
 .task-rows .task-print-no {color:#265b49;background:#edf5eb;border-radius:5px;padding:2px 5px;font-variant-numeric:tabular-nums;font-weight:700}
 #task-range-size:disabled {opacity:.55}
+
+.task-quick-layout {max-width:800px;margin-inline:auto}
+.task-quick-layout #task-range-form {display:grid;gap:8px;justify-items:start}
+.task-quick-layout .task-pick-line {width:100%}
+.task-quick-layout .task-pick-line label {flex:1 1 130px}
+.task-quick-layout .task-pick-line input,.task-quick-layout .task-pick-line select {width:100%;min-height:43px}
+.task-quick-words {list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0}
+.task-quick-words > li {max-width:100%;padding:4px 8px;border-radius:7px;background:#eaf4ed;color:#2b513e;overflow-wrap:anywhere;font-size:14px}
+.task-quick-words span {margin-right:6px;font-variant-numeric:tabular-nums;color:#3f6654}
+#task-quick-result {scroll-margin-top:70px}
