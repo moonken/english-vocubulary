@@ -19,7 +19,7 @@ with sync_playwright() as api:
         start=p.get_by_role("button",name="开始学习")
         expect(picker).to_have_value("")
         expect(start).to_have_count(0)
-        expect(p.locator("#today-plan-custom")).not_to_have_attribute("open","")
+        expect(p.get_by_text("调整计划",exact=True)).to_have_count(0)
         picker.select_option("6a-4")
         expect(p.locator(".today-quick-preview")).to_contain_text("3 个课本词")
         expect(p.locator(".plan-route-card")).to_have_count(3)
