@@ -135,3 +135,11 @@ body.harbor-open { overflow:hidden }
 #harbor.ferry-assigned .won #harbor-tray {display:none}
 #harbor.ferry-assigned #harbor-board {min-width:0}
 #harbor.ferry-assigned .ferry-score {visibility:hidden}
+
+#harbor-skip-word[hidden],#harbor-voice[hidden] {display:none}
+#harbor.ferry-dictation #harbor-voice {display:grid;justify-items:center;gap:3px;margin:9px auto 0}
+#harbor.ferry-dictation #harbor-voice .letter-dictation-help,
+#harbor.ferry-dictation #harbor-voice .letter-dictation-status {color:#c7dcee}
+#harbor.ferry-dictation #harbor-voice .button {min-height:36px;padding:4px 9px;background:#233e60;color:#e8f4ff;border:1px solid #81acc6}
+#harbor.ferry-dictation #harbor-voice .button[aria-pressed=true] {background:#674c41;color:#fff0d4}
+#harbor.ferry-dictation .ferry-actions {flex-wrap:wrap}

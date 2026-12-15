@@ -67,7 +67,8 @@
     try{rec.start();}catch{stop("语音识别没能启动，请使用字母键。");}
   }
   const key=(value,label)=>'<button type="button" class="letter-key" data-letter-control="'+value+'">'+label+'</button>';
-  function controls(){
+  function controls({compact=false}={}){
+    if(compact)return Speech?'<div class="letter-dictation-actions"><button type="button" class="button button-ghost" data-letter-control="voice" aria-pressed="false">开始报字母</button></div><p class="letter-dictation-help">逐个报英文字母；识别由浏览器提供，可能需要联网。</p><p data-letters-status class="letter-dictation-status" role="status"></p>':"";
     return '<div class="letter-dictation"><div class="letter-dictation-actions">'
       +(Speech?'<button type="button" class="button button-ghost" data-letter-control="voice" aria-pressed="false">开始报字母</button>':"")
       +'<button type="button" class="button button-ghost" data-letter-control="undo">删最后一位</button><button type="button" class="button button-ghost" data-letter-control="clear">清空</button></div>'
