@@ -38,7 +38,7 @@ with sync_playwright() as pw:
   listen(lab.get_by_role("button",name="听正确问句：What did Nina play before dinner?",exact=True),"What did Nina play before dinner?")
   stops=p.evaluate("clipStops")
   p.locator(".main-nav [data-nav=dashboard]").click();assert p.evaluate("clipStops")>stops
-  p.locator(".home-special > summary").click()
+  expect(p.locator(".home-special")).to_have_attribute("open","")
   p.locator(".home-special [data-nav=textbook]").click()
   unit=p.locator("[data-tb-picker=unit]")
   for i in range(6):

@@ -69,7 +69,7 @@
           <p>每个词每天只计分一次，按真实日期计算。自评和切换模拟日不加分，答错或休息不扣分。</p>
         </details>
 
-        <details class="home-special panel">
+        <details class="home-special panel" open>
           <summary><strong>专项练习</strong><span>听写、语法、夜航和考纲词汇</span></summary>
           <div class="home-special-tools">
             <button type="button" class="button button-ghost textbook-entry" data-nav="textbook">课本听写</button>
@@ -141,11 +141,6 @@
       <!-- 生词本。 -->
       <section id="view-wordbook" class="view">
         <div class="page-heading heading-with-action"><div><span class="section-kicker">WORD BOOK</span><h1>我的生词本</h1><p>收藏难词，集中练习。移除生词不会影响学习进度。</p></div><button id="practice-wordbook" class="button button-primary">练习生词</button></div>
-        <div class="textbook-switch" aria-label="词表方式">
-          <button type="button" class="button button-primary" aria-current="page">我的生词本</button>
-          <button type="button" class="button button-ghost" data-nav="textbook">课本单元词表 →</button>
-          <button type="button" class="button button-ghost" data-nav="assignment">老师布置的单词</button>
-        </div>
         <div class="wordbook-toolbar panel">
           <label class="search-box"><span>⌕</span><input id="wordbook-search" type="search" placeholder="搜索单词或中文释义"></label>
           <select id="wordbook-filter" aria-label="筛选掌握状态"><option value="all">全部状态</option><option value="learning">学习中</option><option value="known">已掌握</option><option value="new">未学习</option></select>
