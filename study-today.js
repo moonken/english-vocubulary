@@ -490,7 +490,8 @@
     const vocab=planLine(d,"review","复习旧词",d.review.length?d.review.length+" 个到期词"+(d.extraDue?"，还有 "+d.extraDue+" 个稍后复习":""):"今天没有到期词","",Boolean(d.review.length&&done(d,"review")))
       +planLine(d,"book","课本生词",book.length?book.length+" 个课本词"+(d.manualBook?"":" · "+preview(book)):d.skipBook?"今天跳过课本词":"本单元没有待背的课本词",action("open-book-picker","选课本词"),Boolean(d.book.length&&done(d,"book")),
         (d.manualBook&&book.length?'<ul id="today-book-result" class="plan-book-result" tabindex="-1" aria-label="已选课本词">'+book.map(w=>'<li lang="en">'+esc(w.word)+'</li>').join("")+'</ul>':""))
-      +planLine(d,"teacher","老师布置的词",d.teacher.length?d.teacher.length+" 个作业词 · "+preview(d.teacher):"还没选作业词",teacherPicker(d.teacher.length?"改老师词":"选老师词"),Boolean(d.teacher.length&&done(d,"teacher")));
+      +planLine(d,"teacher","老师布置的词",d.teacher.length?d.teacher.length+" 个作业词":"还没选作业词",teacherPicker(d.teacher.length?"改老师词":"选老师词"),Boolean(d.teacher.length&&done(d,"teacher")),
+        d.teacher.length?'<ul id="today-teacher-result" class="plan-book-result plan-teacher-result" aria-label="已选老师词">'+d.teacher.map(w=>'<li>'+(Number.isInteger(w.no)?'<span class="plan-teacher-number">'+w.no+'</span> ':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>':"");
     const practice=planLine(d,"grammar","一个语法点",t?.title||"今天的语法练习",done(d,"grammar")?action("recap-grammar","回看当天语法"):"",done(d,"grammar"),done(d,"grammar")?"":changeGrammar)
       +planLine(d,"appendix","附录小练习",appendixCardFor(d).title+" · 1 题","",done(d,"appendix"))
       +planLine(d,"sentence","每日两句",sentenceLesson(d)[0]+" · 拼两句，再跟读","",done(d,"sentence"))
