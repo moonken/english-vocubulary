@@ -43,3 +43,15 @@
 .task-home-daily h1 {font-size:clamp(25px,4vw,38px);line-height:1.18}
 .task-home-daily p {font-size:14px;max-width:34em}
 .task-home-daily > .button {min-height:48px}
+
+.task-selection-layout {display:grid;gap:13px}
+.task-selection-layout #task-range {background:#f4f8f2}
+.task-selection-layout .task-message:empty,.task-selection-layout .task-audio-status:empty,.task-selection-layout #task-selection-status:empty {display:none}
+.task-selection-layout [data-nav="study-today"] {justify-self:start}
+.task-range-suggestions {display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.task-range-suggestions:empty {display:none}
+.task-range-suggestions button {min-height:40px}
+#task-range-preview {min-height:1.5em;overflow-wrap:anywhere}
+.task-letter-picker summary {cursor:pointer;color:#265b49}
+.task-single-search {display:grid;gap:4px;font-size:13px;max-width:440px}
+.task-single-search input {padding:8px;min-width:0;min-height:42px;border:1px solid #a8c1af;border-radius:8px;font:inherit}

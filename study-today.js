@@ -230,11 +230,18 @@
   function bookPicker(d){
     const {u,last,next}=labelCourse(d);
     const chosen=new Map(d.book.map(w=>[canon(w.word),w]));
-    return '<details class="today-picker" '+(manualWords?"open":"")+'><summary>按课堂进度自选</summary>'
+    const q=bookSearch.trim().toLowerCase();
+    return '<details id="today-book-picker" class="today-picker" '+(manualWords?"open":"")+'><summary>按课堂进度自选</summary>'
       +'<p class="muted">'+(Number.isInteger(last)?'上次练到 '+esc(u.rows[last]?.word||"")+"。":"从今天课堂学到的部分开始。")+(next<u.rows.length?' 可从 '+esc(u.rows[next].word)+' 接着选。':' 这个单元已经练到词表末尾。')+'</p>'
-      +'<form id="today-book-add" class="today-range"><label>从第几个词开始<input name="from" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(next+1,u.rows.length)+'" required></label><label>要背几个<input name="amount" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(3,Math.max(u.rows.length-next,1))+'" required></label><button type="submit" class="button button-ghost">加入这一段</button></form>'
-      +'<ul class="today-words">'+u.rows.map(w=>'<li><label><input type="checkbox" data-today-pick="'+w.index+'" '+(chosen.has(canon(w.word))?"checked":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></label></li>').join("")+'</ul></details>'
-      +(d.book.length?'<details class="today-picker"><summary>已选词：'+d.book.length+' 个</summary><ul class="today-selected">'+d.book.map(w=>'<li>'+esc(w.word)+(!known(d.checks,canon(w.word))?action("remove-book","移除",false,'data-word="'+esc(canon(w.word))+'"'):"")+'</li>').join("")+'</ul></details>':"");
+      +'<form id="today-book-add" class="today-range"><label>从哪个词开始<select name="from">'+u.rows.map((w,i)=>'<option value="'+(i+1)+'" '+(i===Math.min(next,u.rows.length-1)?"selected":"")+'>'+esc(w.word)+'</option>').join("")+'</select></label><label>要背几个<input name="amount" type="number" min="1" max="'+u.rows.length+'" value="'+Math.min(3,Math.max(u.rows.length-next,1))+'" required></label><button type="submit" class="button button-ghost">加入这一段</button></form>'
+      +'<label class="today-select">单独找词<input id="today-book-search" type="search" value="'+esc(bookSearch)+'" placeholder="搜英文或中文"></label>'
+      +(d.book.length?'<p class="today-selection-summary">已选 '+d.book.length+' 个：'+d.book.slice(0,6).map(w=>esc(w.word)).join("、")+(d.book.length>6?" 等":"")+'</p>':'<p class="today-selection-summary">还没手动选词。勾选下方单词即可加入。</p>')
+      +'<p class="muted" id="today-book-empty" '+(u.rows.some(w=>w.word.toLowerCase().includes(q)||w.meaning.toLowerCase().includes(q))?"hidden":"")+'>本单元没有找到这个词。</p>'
+      +'<ul class="today-words">'+u.rows.map(w=>{
+        const k=canon(w.word),checked=chosen.has(k);
+        return '<li '+((w.word.toLowerCase().includes(q)||w.meaning.toLowerCase().includes(q))?"":"hidden")+'><label><input type="checkbox" data-today-pick="'+w.index+'" '+(checked?"checked":"")+' '+(checked&&known(d.checks,k)?"disabled":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></label></li>';
+      }).join("")+'</ul>'
+      +(d.book.some(w=>w.unit!==u.id)?'<p class="muted">其他单元选过的词</p><ul class="today-selected">'+d.book.filter(w=>w.unit!==u.id).map(w=>'<li>'+esc(w.word)+(!known(d.checks,canon(w.word))?action("remove-book","移除",false,'data-word="'+esc(canon(w.word))+'"'):"")+'</li>').join("")+'</ul>':"")+'</details>';
   }
   function focusWord(d){
     const list=stageList(d,d.phase);
@@ -314,7 +321,7 @@
       +(follow.done?action("next-stage","下一项"):action("follow-done","我已跟读完"))+'</div>'
       +'<form class="today-range" id="today-position"><label>可选：记下跟读位置<input type="text" name="position" maxlength="70" value="'+esc(follow.position||"")+'" placeholder="例如 06:20 或课本第 58 页"></label><button type="submit" class="button button-ghost">记到这里</button></form></div>';
   }
-  let adjusting=false,manualWords=false;
+  let adjusting=false,manualWords=false,bookSearch="";
   function renderPlan(d){
     const {t}=exerciseState(d),u=unitsBy.get(d.unit);
     const confirmed=hasUnit(d), words=suggestedWords(d), book=d.book.length?d.book:words;
@@ -325,14 +332,15 @@
       +'<h2>'+(!confirmed?"第一次来？选一下课本单元":"今天就学这些")+'</h2>'+unitPicker(d)
       +(!confirmed?'<p class="muted">选一次就好，以后会记住。选好后就能开始。</p>':
          '<div class="today-quick-preview"><strong>今天的安排</strong><p>'+esc(tasks)+'</p>'
-         +(selected?'<small>'+(words.length?"建议课本词：":"已选课本词：")+selected+'</small>':"")+'</div>'
+         +(selected?'<small>'+(words.length?"建议课本词：":"已选课本词：")+selected+'</small>':"")
+         +'<div class="today-pick-shortcuts">'+action("open-book-picker","选课本词")+go("assignment",d.teacher.length?"改老师词单":"选老师词")+'</div></div>'
          +'<div class="today-plan-start">'+action("start",d.planned?"继续学习":"按这个计划开始",true)+'</div>')
       +'<details id="today-plan-custom" '+(adjusting?"open":"")+'><summary>调整计划</summary>'
       +'<div class="today-plan-line"><b>1 · 到期复习</b><span>'+due+'</span></div>'
       +(confirmed?'<div class="today-plan-line"><b>2 · 课本生词</b><span>'+book.length+' 个词</span><div class="today-plan-setting">'+bookPicker(d)
          +(!d.book.length?(d.skipBook?action("restore-book","带上建议的课本词"):words.length?action("skip-book","今天不加课本词"):""):"")+'</div></div>':"")
       +'<div class="today-plan-line"><b>3 · 老师词单</b><span>'+d.teacher.length+' 个词</span><div class="today-plan-setting">'+(d.teacher.length?'<p class="today-teacher-preview">'+d.teacher.slice(0,8).map(w=>esc(w.word)).join("、")+(d.teacher.length>8?"…":"")+'</p>':"")
-      +go("assignment",d.teacher.length?"调整老师词单":"去选老师布置的词")+'</div></div>'
+      +(!confirmed?go("assignment","去选老师布置的词"):"")+'</div></div>'
       +(confirmed?'<div class="today-plan-line"><b>4 · 语法</b><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></div>'
       +'<div class="today-plan-line"><b>5 · 附录小练习</b><span>'+esc(appendixCardFor(d).title)+' · 1 题</span></div>'
       +'<div class="today-plan-line"><b>6 · 每日两句</b><span>'+esc(sentenceLesson(d)[0])+' · 一说一写</span></div>'
@@ -473,6 +481,11 @@
         if(!peek){d.phase=target;d.lastActive=true;d.lastResult=null;}
       }
     }
+    if(cmd==="open-book-picker"){
+      adjusting=manualWords=true;render();
+      const picker=root.querySelector("#today-book-picker");picker?.querySelector("summary")?.focus();
+      return;
+    }
     if(cmd==="skip-book"||cmd==="restore-book")d.skipBook=cmd==="skip-book";
     if(cmd==="quiz-answer"||cmd==="quiz-forgot")postQuizAnswer(d,cmd==="quiz-forgot"?"":d.postQuiz?.deck[d.postQuiz.index]?.options?.[Number(b.dataset.opt)]);
     if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&allLearned(d)){
@@ -520,6 +533,19 @@
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("input",e=>{
+    if(e.target.id==="today-book-search"){
+      bookSearch=e.target.value;
+      const query=bookSearch.trim().toLowerCase();
+      const {u}=labelCourse(data.days[dayKey()]);
+      let found=0;
+      for(const box of root.querySelectorAll("[data-today-pick]")){
+        const w=u.rows[Number(box.dataset.todayPick)];if(!w)continue;
+        const match=w.word.toLowerCase().includes(query)||w.meaning.toLowerCase().includes(query);
+        box.closest("li").hidden=!match;if(match)found++;
+      }
+      root.querySelector("#today-book-empty").hidden=Boolean(found);
+      return;
+    }
     if(e.target.id!=="today-sentence-draft")return;
     const d=today(),st=sentenceState(d);
     if(!st.complete){st.draft=e.target.value.slice(0,240);save();}
@@ -531,7 +557,7 @@
       data.preferredUnit=el.value;
       if(d.unit!==el.value){
         d.followByUnit||={};if(d.follow.unit===d.unit)d.followByUnit[d.unit]=d.follow;
-        d.unit=el.value;d.follow=d.followByUnit[d.unit]||{};
+        bookSearch="";d.unit=el.value;d.follow=d.followByUnit[d.unit]||{};
         if(!d.grammar.id&&!d.grammar.complete)d.grammar={};
       }
     }else if(el.id==="today-grammar"&&gramBy.has(el.value)){
