@@ -294,3 +294,33 @@
 .plan-route-card .plan-teacher-result {max-height:none;overflow:visible}
 .plan-teacher-result b {font-weight:650}
 .plan-teacher-number {font-size:11px;color:#4a6659;font-variant-numeric:tabular-nums}
+
+/* The word-card decision stays reachable on tablets, even with long notes or a short landscape viewport. */
+@media (min-width:600px) and (max-width:1180px),
+       (min-width:600px) and (any-pointer:coarse),
+       (min-width:560px) and (max-height:649px) {
+  #view-study-today.today-focus.active {animation:none}
+  #view-study-today.today-focus:has(.today-grade) #study-today-content {
+    --grade-safe:env(safe-area-inset-bottom, 0px);
+    padding-block-end:calc(104px + var(--grade-safe));
+  }
+  #view-study-today.today-focus .today-card-layout {gap:12px}
+  #view-study-today.today-focus .today-card-layout .study-main {padding:clamp(12px,2vw,20px)}
+  #view-study-today.today-focus .today-phonics {min-height:clamp(78px,13vh,112px)}
+  #view-study-today.today-focus .today-grade {
+    position:fixed;
+    z-index:25;
+    inset:auto 12px calc(8px + var(--grade-safe, 0px));
+    max-width:620px;
+    margin:0 auto;
+    padding:6px;
+    border:1px solid #bad7e9;
+    border-radius:17px;
+    background:#fbfdff;
+    box-shadow:0 5px 18px #25446126;
+  }
+  #view-study-today.today-focus .today-grade .grade-button {min-height:52px;touch-action:manipulation}
+  #view-study-today.today-focus .today-grade .grade-button:focus-visible {outline:3px solid #236eab;outline-offset:2px}
+  #view-study-today.today-focus:has(.today-grade) .today-card-layout :is(button,summary,a) {scroll-margin-block-end:calc(88px + var(--grade-safe))}
+  #view-study-today.today-focus .today-recall-link {margin-block:10px 0}
+}
