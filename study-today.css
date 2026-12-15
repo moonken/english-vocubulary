@@ -96,3 +96,8 @@
 .today-sentence-input textarea:focus-visible {outline:3px solid #37775a;outline-offset:2px}
 .today-write-example {background:#fff}
 .today-write-example .button {margin:7px 0 2px}
+
+.today-pick-shortcuts {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.today-pick-shortcuts .button {min-height:40px}
+.today-range select,.today-select input[type=search] {min-width:0;max-width:100%;padding:8px 9px;border:1px solid #a2beac;border-radius:8px;min-height:42px;background:white;color:#1d4233;font:inherit}
+.today-selection-summary {margin-top:8px;font-size:13px;color:var(--today-green);overflow-wrap:anywhere}

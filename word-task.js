@@ -238,23 +238,45 @@
       +'<div class="task-actions">'+btn("phonics","用拼读卡背词",true,!rows.length)+btn("sail",remaining?"带这组词出航":"再练这组词",true,!rows.length)+btn("dictation","听写这组词",false,!rows.length)+btn("spell","看中文拼写",false,!rows.some(w=>w.meaning))
       +(data.quiz?.ids?.length&&!data.quiz.done?btn("resume","继续上次练习"):"")+'</div>';
   }
+  function renderRange(){
+    const start=root.querySelector("#task-range-word"), size=root.querySelector("#task-range-size");
+    if(!start||!size)return;
+    const list=catalogues[catalog], value=normalize(start.value), n=Number(size.value);
+    const i=list.findIndex(w=>normalize(w.word)===value);
+    const choices=i<0&&value ? list.filter(w=>normalize(w.word).startsWith(value)).slice(0,6) : [];
+    const preview=i>=0&&Number.isInteger(n)&&n>=1&&n<=100?list.slice(i,i+n):[];
+    root.querySelector("#task-range-suggestions").innerHTML=choices.map(w=>'<button type="button" class="task-start" data-task-suggest="'+esc(w.word)+'">'+esc(w.word)+'</button>').join("");
+    root.querySelector("#task-range-preview").textContent=preview.length?
+      preview.length+' 个词：'+preview[0].word+(preview.length>1?' → '+preview.at(-1).word:'')+
+      (preview.length>2?'（'+preview.slice(0,5).map(w=>w.word).join('、')+(preview.length>5?'…':'')+'）':'')+
+      (preview.length<n?' · 已到词库末尾':''):
+      !value?'输开头几个字母，点选起点。':i<0?(choices.length?'点选起点单词。':'当前词库没有这个起点，试试换个拼写或词库。'):'数量请填 1–100。';
+    for(const button of root.querySelectorAll('#task-range-form button[type="submit"]'))button.disabled=!preview.length;
+  }
   function catalogUI(){
     syncBatch();
-    root.innerHTML='<div class="task-layout"><section class="panel task-panel"><div id="task-selected">'+selectionBox()+'</div>'
-      +'<p class="task-message" role="status">'+esc(notice)+'</p><p class="task-audio-status muted" role="status"></p></section>'
-      +'<section class="panel task-panel task-library"><h2>选今天要背的单词</h2><p class="muted"><button type="button" class="button button-ghost" data-nav="study-today">回今日学习</button></p><div class="task-pick-line"><label>词库<select id="task-catalog"><option value="book" '+(catalog==="book"?"selected":"")+'>六年级课本词汇 A–Z</option><option value="exam" '+(catalog==="exam"?"selected":"")+'>中考词库 A–Z</option></select></label>'
-      +'<label>找单词<input type="search" id="task-filter" value="'+esc(filter)+'" placeholder="搜英文或中文"></label></div>'
-      +'<div id="task-letter" class="task-letter" role="group" aria-label="按字母筛选"></div><details class="task-insert" '+(rangeStart?"open":"")+' id="task-range"><summary>老师按顺序布置？一次选一段</summary>'
-      +'<form id="task-range-form" class="task-pick-line"><label>从哪个词开始<input id="task-range-word" required value="'+esc(rangeStart)+'" placeholder="输入起点词"></label><label>今天背几个<input type="number" id="task-range-size" value="'+(Number(data.size)||10)+'" min="1" max="100" required></label><button class="button button-ghost" type="submit">加入这段</button><button class="button button-ghost" type="submit" data-replace="1">用这段换词单</button></form></details>'
+    const batch=activeBatch();
+    root.innerHTML='<div class="task-layout task-selection-layout"><section class="panel task-panel task-library"><h2>选老师布置的词</h2>'
+      +'<div class="task-pick-line"><label>词库<select id="task-catalog"><option value="book" '+(catalog==="book"?"selected":"")+'>六年级课本词汇 A–Z</option><option value="exam" '+(catalog==="exam"?"selected":"")+'>中考词库 A–Z</option></select></label></div>'
+      +'<div class="task-insert" id="task-range"><h3>按字母顺序选一组</h3>'
+      +'<form id="task-range-form"><div class="task-pick-line"><label>从哪个词开始<input id="task-range-word" required value="'+esc(rangeStart)+'" placeholder="输入前几个字母" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>今天背几个<input type="number" id="task-range-size" value="'+(Number(data.size)||10)+'" min="1" max="100" required></label></div>'
+      +'<div id="task-range-suggestions" class="task-range-suggestions"></div><p id="task-range-preview" class="muted" aria-live="polite"></p><div class="task-actions">'
+      +'<button class="button button-primary" type="submit" data-replace="1">'+(data.selected.length?'换成这组词':'用这组词')+'</button>'
+      +(data.selected.length&&!batch?'<button class="button button-ghost" type="submit">加到已选词</button>':'')+'</div></form></div>'
       +'<details class="task-insert"><summary>粘贴老师的词单</summary><form id="task-import"><label>每行一个单词或短语，也可写成「单词 | 中文」<textarea id="task-paste" rows="4" maxlength="12000" placeholder="warm up | 热身&#10;sports ground | 运动场"></textarea></label><p class="muted">如果有老师的整张表，可以按原顺序分批，下一天接着背。</p><div class="task-pick-line"><label>每批几个词<input id="task-import-size" type="number" min="1" max="100" value="'+(Number(data.size)||10)+'"></label><button type="submit" class="button button-ghost">加入我的词单</button><button type="submit" class="button button-ghost" data-ordered="1">用整张词表连续背</button></div></form></details>'
-      +'<div id="task-selection-status" class="muted" aria-live="polite"></div><div id="task-result"></div></section></div>';
-    renderRows();
+      +'<p class="task-message" role="status">'+esc(notice)+'</p><button type="button" class="button button-ghost" data-nav="study-today">回今日学习</button></section>'
+      +'<section class="panel task-panel"><div id="task-selected">'+selectionBox()+'</div><p class="task-audio-status muted" role="status"></p><div id="task-selection-status" class="muted" aria-live="polite"></div></section>'
+      +'<section class="panel task-panel task-library"><h3>也可以单独选词</h3><label class="task-single-search">找单词<input type="search" id="task-filter" value="'+esc(filter)+'" placeholder="搜英文或中文"></label>'
+      +'<details class="task-letter-picker" '+(letter?"open":"")+'><summary>按首字母浏览</summary><div id="task-letter" class="task-letter" role="group" aria-label="按字母筛选"></div></details><div id="task-result"></div></section></div>';
+    renderRange();renderRows();
   }
   function refreshSelected(){
     const old=root.querySelector(".task-picked"); showReview=Boolean(old?.open);
     root.querySelector("#task-selected").innerHTML=selectionBox();
     const msg=root.querySelector(".task-message");if(msg)msg.textContent=notice;
     const s=root.querySelector("#task-selection-status");if(s)s.textContent="词单现有 "+selected().length+" 个词";
+    const use=root.querySelector('#task-range-form [data-replace="1"]');
+    if(use)use.textContent=data.selected.length?"换成这组词":"用这组词";
     renderRows();renderHome();
   }
   function readWords(){
@@ -331,11 +353,16 @@
     };
     home.addEventListener("change",changeUnit);
     mini.addEventListener("change",changeUnit);
-    root.addEventListener("input",e=>{if(e.target.id==="task-filter"){filter=e.target.value;page=0;renderRows();}});
+    root.addEventListener("input",e=>{
+      if(e.target.id==="task-filter"){filter=e.target.value;page=0;renderRows();}
+      if(e.target.id==="task-range-word"){rangeStart=e.target.value;renderRange();}
+      if(e.target.id==="task-range-size")renderRange();
+    });
     root.addEventListener("change",e=>{
-      if(e.target.id==="task-catalog"){catalog=e.target.value;page=0;letter="";data.catalog=catalog;save();renderRows();return;}
+      if(e.target.id==="task-catalog"){catalog=e.target.value;page=0;letter="";data.catalog=catalog;save();renderRange();renderRows();return;}
       const k=e.target.dataset.taskPick;if(k===undefined)return;
       const w=catalogues[catalog].find(x=>normalize(x.word)===k);
+      if(activeBatch()&&!confirm("改单个词会关闭这组的自动续背，确定要改吗？")){e.target.checked=!e.target.checked;return;}
       if(e.target.checked&&w)addMany([w]);
       else {data.selected=data.selected.filter(x=>normalize(x.word)!==k);save();}
       refreshSelected();
@@ -349,8 +376,12 @@
         if(w)openAssignmentCards(null,b,w);return;
       }
       if(b.dataset.taskLetter!==undefined){letter=b.dataset.taskLetter;page=0;renderRows();root.querySelector('[data-task-letter="'+letter+'"]')?.focus({preventScroll:true});return;}
-      if(b.dataset.taskFrom!==undefined){rangeStart=catalogues[catalog].find(w=>normalize(w.word)===b.dataset.taskFrom)?.word||"";catalogUI();root.querySelector("#task-range-size")?.focus();return;}
-      if(b.dataset.taskRemove!==undefined){data.selected=data.selected.filter(x=>normalize(x.word)!==b.dataset.taskRemove);save();refreshSelected();return;}
+      if(b.dataset.taskFrom!==undefined||b.dataset.taskSuggest!==undefined){
+        const start=root.querySelector("#task-range-word");
+        start.value=b.dataset.taskSuggest??catalogues[catalog].find(w=>normalize(w.word)===b.dataset.taskFrom)?.word??"";
+        renderRange();root.querySelector("#task-range-size")?.focus();return;
+      }
+      if(b.dataset.taskRemove!==undefined){if(activeBatch()&&!confirm("移除单词会关闭这组的自动续背，确定要移除吗？"))return;data.selected=data.selected.filter(x=>normalize(x.word)!==b.dataset.taskRemove);save();refreshSelected();return;}
       if(b.dataset.taskAudio!==undefined){const k=b.dataset.taskAudio;const w=k==="quiz"?readWords()[data.quiz.i]:available.get(k)||selected().find(w=>normalize(w.word)===k);if(w)window.SHANGHAI_PHONICS_DECK?.play(w.word,m=>{const out=root.querySelector(".task-audio-status");if(out)out.textContent=m;});return;}
       const a=b.dataset.task;
       if(a==="prev"||a==="next"){page+=a==="prev"?-1:1;renderRows();}
@@ -369,7 +400,14 @@
         const list=catalogues[catalog], i=list.findIndex(w=>normalize(w.word)===normalize(start));
         if(i<0||!Number.isInteger(size)||size<1||size>100){feedback(root,"起点要与当前词库中的拼写一致，数量填 1–100。");return;}
         rangeStart=start;data.size=size;const rows=list.slice(i,i+size);
-        if(e.submitter?.dataset.replace==="1"||!data.selected.length)startBatch(catalog,rows,size);
+        if(e.submitter?.dataset.replace==="1"||!data.selected.length){
+          const same=activeBatch();
+          if(same?.source===catalog&&same.size===size&&same.ids.join("\n")===rows.map(w=>normalize(w.word)).join("\n")){
+            feedback(root,"已经是这组词，练习位置没有变化。");return;
+          }
+          if(data.selected.length&&!confirm("要换成这组词吗？这会替换当前作业词单和续背位置。"))return;
+          startBatch(catalog,rows,size);
+        }
         else addMany(rows);
         notice="已选 "+rows.length+" 个连续词："+rows[0].word+" → "+rows.at(-1).word;
         if(rows.length<size)notice+="（已到本词库结尾）";
@@ -389,12 +427,14 @@
         if(e.submitter?.dataset.ordered==="1"){
           const size=Number(root.querySelector("#task-import-size").value);
           if(!Number.isInteger(size)||size<1||size>100){feedback(root,"每批数量请填 1–100。");return;}
+          if(data.selected.length&&!confirm("要换成老师这份词表吗？这会替换当前作业词单和续背位置。"))return;
           data.teacherWords=[...new Map(rows.map(w=>[normalize(w.word),record(w)])).values()];
           data.size=size;
           startBatch("teacher",data.teacherWords.slice(0,size),size);
           notice="已记录整张词表："+data.teacherWords.length+" 个词，按粘贴的顺序每批 "+size+" 个。";
           catalogUI();return;
         }
+        if(activeBatch()&&!confirm("加入零散单词会关闭这组的自动续背，确定要加入吗？"))return;
         addMany(rows);
         notice="已处理 "+rows.length+" 个词，重复词自动合并。"+(bad.length?"另有 "+bad.length+" 行不是有效的英文词条。":"");
         catalogUI();return;
