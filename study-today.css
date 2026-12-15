@@ -59,7 +59,7 @@
 .app-shell:has(#view-study-today.active.today-focus) > .sidebar {display:none}
 .app-shell:has(#view-study-today.active.today-focus) > .main-content {margin-inline:auto;max-width:1280px}
 
-.today-task-nav {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.today-task-nav {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:0 0 14px}
 .today-task-nav button {display:grid;gap:2px;min-height:48px;padding:5px 4px;border:1px solid var(--study-rule);border-radius:9px;background:#fcfdfb;color:var(--study-ink);font:inherit;text-align:center}
 .today-task-nav button[aria-current] {background:#e0eee2;border-color:#559071}
 .today-task-nav button:disabled {opacity:.68;cursor:default}
@@ -70,7 +70,7 @@
 .today-quiz-hint {font-size:13px;color:var(--study-muted)}
 .today-quiz-misses {display:grid;gap:5px;padding-inline-start:21px}
 .today-quiz-misses b {overflow-wrap:anywhere}
-@media(max-width:570px){.today-task-nav {grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:9px}.today-task-nav button{min-height:43px}.today-task-nav b{font-size:12px}}
+@media(max-width:570px){.today-task-nav {grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:9px}.today-task-nav button{min-height:43px}.today-task-nav b{font-size:12px}}
 
 .today-quick-plan > h2 {margin-block:12px 8px}
 .today-quick-plan > [data-nav=dashboard] {min-height:36px}
@@ -197,3 +197,9 @@
 .today-group-track .button {display:inline-flex;gap:4px;align-items:center;flex:0 0 auto;max-width:92%;min-height:40px;padding:5px 9px;font-size:13px;overflow-wrap:anywhere}
 .today-group-track .button[data-word-state="current"] {color:#fff;background:#265f47;border-color:#265f47;font-weight:750}
 .today-group-track .button[data-word-state="done"] {opacity:1;background:#eaf4ee;border-color:#d5e7db;color:#416754;cursor:default}
+
+.today-video {display:grid;gap:7px}
+.today-video h3 {font-size:18px;overflow-wrap:anywhere}
+.today-video p {line-height:1.5;color:#4d665b}
+.today-video .today-buttons {align-items:center}
+@media(max-width:360px){.today-task-nav b {font-size:11px}.today-task-nav small {font-size:10px}}
