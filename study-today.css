@@ -154,12 +154,6 @@
 .plan-book-picker > header {display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:9px}
 .plan-book-picker > header h3 {font-size:20px;color:#22513d}
 .plan-book-picker > header p {font-size:13px;color:#506459}
-.plan-book-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;overflow:auto;max-height:min(45vh,370px);list-style:none;padding:3px;margin:0;scrollbar-gutter:stable}
-.plan-book-options label {display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 8px;align-content:center;min-height:46px;height:100%;padding:6px 8px;border:1px solid #e0ebe3;background:#fafcf9;border-radius:8px;cursor:pointer}
-.plan-book-options label:has(:checked) {border-color:#66a489;background:#edf7ef}
-.plan-book-options input {margin:2px 0 0;width:17px;height:17px;accent-color:#277252;grid-row:span 2}
-.plan-book-options b {font-size:14px;overflow-wrap:anywhere}
-.plan-book-options span {font-size:12px;color:#4d6358;overflow-wrap:anywhere}
 .plan-book-actions {display:flex;align-items:center;gap:10px;margin-top:10px}
 .plan-book-actions span {color:#426552;font-size:13px}
 .plan-route-card .plan-book-result {grid-column:2/-1;display:flex;gap:4px;flex-wrap:wrap;max-height:145px;overflow:auto;padding:3px 0;margin:0;scroll-margin-top:70px}
@@ -171,3 +165,17 @@
 .plan-inline-grammar summary {cursor:pointer;color:#405e50;font-size:13px;font-weight:650;padding-block:5px;min-height:34px}
 .plan-inline-grammar #today-grammar {width:100%;max-width:100%;margin-bottom:3px}
 .plan-onboard > .button {margin-top:9px}
+
+.plan-book-span-preview {margin-top:8px;font-size:13px;color:#426552;overflow-wrap:anywhere}
+
+.plan-book-hint {font-size:13px;color:#426552;margin:4px 0 8px}
+.plan-book-calendar {list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:5px;max-height:min(43vh,340px);overflow:auto;scrollbar-gutter:stable;margin:0;padding:4px}
+.plan-book-calendar li {min-width:0}
+.plan-book-tile {display:grid;align-content:center;gap:2px;height:100%;width:100%;min-height:49px;padding:6px 7px;text-align:left;border:1px solid #dbe8df;background:#fafcf9;color:#254e3d;border-radius:7px;cursor:pointer}
+.plan-book-tile b,.plan-book-tile span {overflow-wrap:anywhere}
+.plan-book-tile b {font-size:13px}
+.plan-book-tile span {font-size:11px;color:#456355}
+.plan-book-tile[data-mark="range"] {background:#dcefe2;border-color:#b0d2bd}
+.plan-book-tile[data-mark="tentative"] {background:#edf6ef;border-color:#b0d2bd}
+.plan-book-tile[data-mark="edge"] {background:#265f47;color:white;border-color:#265f47}
+.plan-book-tile[data-mark="edge"] span {color:#ebf8ef}
