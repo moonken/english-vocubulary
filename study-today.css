@@ -23,10 +23,6 @@
 .today-plan {max-width:710px;padding:clamp(16px,4vw,32px);margin:0 auto 24px}
 .today-plan h2 {margin-bottom:4px}
 .today-plan > p {color:var(--study-muted);margin-bottom:18px}
-.today-plan-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:8px;border-top:1px solid var(--study-rule);padding:13px 0}
-.today-plan-line > span {color:var(--study-muted);text-align:right;font-size:14px}
-.today-plan-setting {grid-column:1/-1;min-width:0;display:grid;gap:7px}
-.today-plan-setting > .button {justify-self:start}
 #today-grammar {width:100%;max-width:min(250px,52vw);padding:7px 5px;border:1px solid #a2beac;border-radius:8px;min-height:42px;background:#fff;color:inherit;font:inherit}
 .today-plan-start {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
 .today-plan-start .button {min-width:150px;min-height:48px}
@@ -83,8 +79,6 @@
 .today-quick-preview {background:#eff6ee;border-radius:10px;padding:10px 12px;margin:10px 0}
 .today-quick-preview p {color:var(--study-ink);font-size:14px;margin:4px 0}
 .today-quick-preview small {color:var(--study-muted);line-height:1.5}
-#today-plan-custom {margin-top:13px}
-#today-plan-custom > summary {cursor:pointer;color:var(--study-green);font-weight:650;min-height:34px;padding-block:4px}
 .today-follow-steps {padding-inline-start:23px;line-height:1.7;margin-block:7px}
 .today-follow-bookmark {font-size:14px;color:var(--study-green)}
 
@@ -128,11 +122,6 @@
 .plan-hero-unit label {color:#e6efe9;font-weight:650;max-width:none}
 .plan-hero-unit select {width:100%;max-width:100%;text-overflow:ellipsis}
 #view-study-today .plan-hero :is(button,select):focus-visible {outline-color:#ffe1a0}
-.today-plan-v2 #today-plan-custom {margin:0;padding:0 14px;background:#fff;border:1px solid #dbe7df;border-radius:13px}
-.today-plan-v2 #today-plan-custom > summary {display:flex;align-items:center;justify-content:space-between;min-height:43px;list-style:none;font-size:14px}
-.today-plan-v2 #today-plan-custom > summary::-webkit-details-marker {display:none}
-.today-plan-v2 #today-plan-custom > summary::after {content:"+";color:#325d4a;font-size:19px;line-height:1}
-.today-plan-v2 #today-plan-custom[open] > summary::after {content:"−"}
 .today-plan-v2 .plan-route {padding:0;background:transparent;margin:4px 0 0}
 .plan-route-heading {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 12px;margin-bottom:8px}
 .plan-route-heading h2 {font-size:clamp(19px,2.6vw,25px);margin:0}
@@ -175,3 +164,10 @@
 .plan-book-actions span {color:#426552;font-size:13px}
 .plan-route-card .plan-book-result {grid-column:2/-1;display:flex;gap:4px;flex-wrap:wrap;max-height:145px;overflow:auto;padding:3px 0;margin:0;scroll-margin-top:70px}
 .plan-book-result > li {padding:2px 6px;background:#eaf4ed;color:#2b513e;border-radius:5px;max-width:100%;overflow-wrap:anywhere;font-size:12px}
+
+.plan-route > .plan-book-picker {margin-bottom:10px}
+.plan-book-actions {flex-wrap:wrap}
+.plan-book-restore,.plan-inline-grammar {grid-column:2/-1;min-width:0}
+.plan-inline-grammar summary {cursor:pointer;color:#405e50;font-size:13px;font-weight:650;padding-block:5px;min-height:34px}
+.plan-inline-grammar #today-grammar {width:100%;max-width:100%;margin-bottom:3px}
+.plan-onboard > .button {margin-top:9px}
