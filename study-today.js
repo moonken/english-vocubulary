@@ -227,14 +227,52 @@
     const {u,next}=labelCourse(d);
     return unique(u.rows.slice(next,next+3));
   }
+  function bookSpan(u,start,end){
+    const from=start===""?-1:Number(start), to=end===""?-1:Number(end);
+    return Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&to>=from&&to<u.rows.length?u.rows.slice(from,to+1):[];
+  }
+  function bookSpanLabel(rows){
+    return rows.length?"共 "+rows.length+" 个词 · "+rows[0].word+(rows.length>1?" → "+rows.at(-1).word:""):"尾词不能排在首词前面。";
+  }
   function bookPicker(d){
-    const {u}=labelCourse(d);
-    const selected=new Set(d.book.map(w=>canon(w.word)));
+    const {u,next}=labelCourse(d), current=d.book.filter(w=>w.unit===u.id&&!known(d.checks,canon(w.word))).map(w=>w.index).sort((a,b)=>a-b);
+    const continuous=current.length>0&&current.every((value,i)=>value===current[0]+i);
+    const from=continuous?current[0]:Math.min(next,u.rows.length-1), to=continuous?current.at(-1):Math.min(from+2,u.rows.length-1);
+    const preview=bookSpan(u,from,to);
     return '<section id="today-book-picker" class="plan-book-picker" aria-labelledby="today-book-title"><header><div><h3 id="today-book-title" tabindex="-1">选课本词</h3><p>'+esc(u.label+" · "+u.title)+'</p></div>'+action("close-book-picker","取消")+'</header>'
-      +'<form id="today-book-select"><ul class="plan-book-options" aria-label="本单元生词">'+u.rows.map(w=>{
-        const key=canon(w.word), done=selected.has(key)&&Boolean(known(d.checks,key));
-        return '<li><label><input type="checkbox" name="word" value="'+w.index+'" '+(selected.has(key)?"checked ":"")+(done?"disabled":"")+'><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+(done?' · 已学':'')+'</span></label></li>';
-      }).join("")+'</ul><div class="plan-book-actions"><button class="button button-primary" type="submit">保存所选词</button><span id="today-book-count" aria-live="polite">已勾选 '+u.rows.filter(w=>selected.has(canon(w.word))).length+' 个</span>'+(!d.skipBook?action("skip-book","今天不背课本词"):"")+'</div></form></section>';
+      +'<form id="today-book-select"><p class="plan-book-hint" id="today-book-hint">在词表上点首词，再点尾词。只选一个词，就点同一个词两次。</p>'
+      +'<input type="hidden" name="first" value="'+from+'"><input type="hidden" name="last" value="'+to+'">'
+      +'<ul class="plan-book-calendar" aria-labelledby="today-book-hint">'+u.rows.map(w=>{
+        const inRange=w.index>=from&&w.index<=to, edge=w.index===from||w.index===to;
+        return '<li><button type="button" class="plan-book-tile" data-book-endpoint="'+w.index+'" data-mark="'+(edge?'edge':inRange?'range':'')+'" aria-pressed="'+inRange+'" tabindex="'+(w.index===from?0:-1)+'"><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></button></li>';
+      }).join("")+'</ul>'
+      +'<p id="today-book-count" class="plan-book-span-preview" aria-live="polite">'+esc(bookSpanLabel(preview))+'</p>'
+      +(current.length&&!continuous?'<p class="muted">之前选的词不连续。保存后，未学的课本词会换成这段。</p>':"")
+      +'<div class="plan-book-actions"><button class="button button-primary" type="submit">保存这段词</button>'+(!d.skipBook?action("skip-book","今天不背课本词"):"")+'</div></form></section>';
+  }
+  function paintBookRange(form,hover=-1){
+    const {first,last}=form.elements, start=Number(first.value), open=last.value==="", end=open?start:Number(last.value);
+    const lo=Math.min(start,end),hi=Math.max(start,end);
+    for(const tile of form.querySelectorAll("[data-book-endpoint]")){
+      const n=Number(tile.dataset.bookEndpoint), selected=n>=lo&&n<=hi;
+      const tentative=open&&hover>=0&&n>=Math.min(start,hover)&&n<=Math.max(start,hover);
+      tile.dataset.mark=n===lo||n===hi?"edge":selected?"range":tentative?"tentative":"";
+      if(hover<0)tile.setAttribute("aria-pressed",String(selected));
+    }
+  }
+  function chooseBookEndpoint(tile){
+    const form=tile.form, {first,last}=form.elements, n=Number(tile.dataset.bookEndpoint);
+    const starting=last.value!=="";
+    if(starting){first.value=String(n);last.value="";}
+    else{
+      const previous=Number(first.value);
+      first.value=String(Math.min(previous,n));last.value=String(Math.max(previous,n));
+    }
+    const {u}=labelCourse(data.days[dayKey()]||today());
+    form.querySelector("#today-book-count").textContent=starting?"起点："+u.rows[n].word+" · 再点一个词作为终点。":bookSpanLabel(bookSpan(u,first.value,last.value));
+    form.querySelector('[type="submit"]').disabled=starting;
+    form.querySelectorAll("[data-book-endpoint]").forEach(x=>{x.tabIndex=x===tile?0:-1;});
+    paintBookRange(form);
   }
   const teacherPicker=label=>'<button type="button" class="button button-ghost" data-nav="assignment" data-teacher-quick>'+label+'</button>';
   function focusWord(d){
@@ -463,13 +501,23 @@
     }else d.grammar.feedback="这次还没答对。"+q.explanation+" 参考答案："+q.answers[0];
     save();
   }
+  const visibleStudyWord=()=>root.querySelector(".today-phonics")?.getAttribute("aria-label");
+  function speakStudyWord(word){
+    if(word)window.SHANGHAI_PHONICS_DECK?.play(word,text=>{const el=root.querySelector(".today-audio");if(el)el.textContent=text;});
+  }
+  function playIfWordChanged(previous){
+    const current=visibleStudyWord();
+    if(current&&current!==previous)speakStudyWord(current);
+  }
   function handleClick(e){
+    const endpoint=e.target.closest("[data-book-endpoint]");
+    if(endpoint){chooseBookEndpoint(endpoint);return;}
     if(e.target.closest("[data-teacher-quick]")){window.SHANGHAI_WORD_TASK?.prepareQuick();return;}
     const b=e.target.closest("[data-today-action]");if(!b)return;
-    const cmd=b.dataset.todayAction,d=today(),w=wordsPhase.has(d.phase)?focusWord(d):null;
+    const cmd=b.dataset.todayAction,d=today(),w=wordsPhase.has(d.phase)?focusWord(d):null,previous=visibleStudyWord();
     if(cmd==="audio"||cmd==="speak"){
       const word=cmd==="audio"?b.dataset.text:w?.word;
-      if(word)window.SHANGHAI_PHONICS_DECK?.play(word,text=>{const el=root.querySelector(".today-audio");if(el)el.textContent=text;});
+      speakStudyWord(word);
       return;
     }
     if(cmd==="favorite"&&w){toggleFavorite(w);render();root.querySelector('[data-today-action="favorite"]')?.focus({preventScroll:true});return;}
@@ -539,18 +587,31 @@
       }
     }
     if(cmd==="follow-done"){const position=root.querySelector("#today-position input")?.value.trim();d.follow={...d.follow,unit:d.unit,position,done:true};d.lastResult=null;}
-    save();render();
+    save();render();playIfWordChanged(previous);
     if(cmd==="skip-book"||cmd==="restore-book")root.querySelector(".plan-route [data-today-action=open-book-picker]")?.focus();
     if(cmd==="recall")root.querySelector("#today-answer input")?.focus({preventScroll:true});
     if(["start","edit","familiar","unfamiliar","forgot","follow-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
   }
   root.addEventListener("click",handleClick);
+  root.addEventListener("pointerover",e=>{
+    const tile=e.target.closest("[data-book-endpoint]");
+    if(e.pointerType==="mouse"&&tile&&tile.form.elements.last.value==="")paintBookRange(tile.form,Number(tile.dataset.bookEndpoint));
+  });
+  root.addEventListener("pointerout",e=>{
+    const list=e.target.closest(".plan-book-calendar");
+    if(list&&!list.contains(e.relatedTarget))paintBookRange(list.closest("form"));
+  });
+  root.addEventListener("keydown",e=>{
+    const tile=e.target.closest("[data-book-endpoint]");if(!tile)return;
+    const tiles=[...tile.form.querySelectorAll("[data-book-endpoint]")], i=tiles.indexOf(tile);
+    const cols=getComputedStyle(tile.closest(".plan-book-calendar")).gridTemplateColumns.split(" ").length;
+    const by={ArrowRight:i+1,ArrowLeft:i-1,ArrowUp:i-cols,ArrowDown:i+cols,Home:0,End:tiles.length-1};
+    if(!Object.hasOwn(by,e.key))return;
+    e.preventDefault();
+    const next=tiles[Math.max(0,Math.min(by[e.key],tiles.length-1))];
+    tile.tabIndex=-1;next.tabIndex=0;next.focus();
+  });
   root.addEventListener("input",e=>{
-    if(e.target.matches('#today-book-select input[name="word"]')){
-      const n=root.querySelectorAll('#today-book-select input[name="word"]:checked').length;
-      root.querySelector("#today-book-count").textContent="已勾选 "+n+" 个";
-      return;
-    }
     if(e.target.id!=="today-sentence-draft")return;
     const d=today(),st=sentenceState(d);
     if(!st.complete){st.draft=e.target.value.slice(0,240);save();}
@@ -573,10 +634,12 @@
   });
   root.addEventListener("submit",e=>{
     e.preventDefault();
-    const d=today(), f=new FormData(e.target);
+    const d=today(), f=new FormData(e.target), previous=visibleStudyWord();
     if(e.target.id==="today-book-select"){
-      const {u}=labelCourse(d), indexes=new Set(f.getAll("word").map(Number));
-      d.book=unique([...d.book.filter(x=>x.unit!==u.id||known(d.checks,canon(x.word))),...u.rows.filter(x=>indexes.has(x.index))]);
+      const {u}=labelCourse(d), rows=bookSpan(u,f.get("first")??"",f.get("last")??"");
+      if(!rows.length)return;
+      const stay=d.book.filter(x=>x.unit!==u.id), complete=d.book.filter(x=>x.unit===u.id&&known(d.checks,canon(x.word)));
+      d.book=unique([...stay,...complete,...rows]);
       d.skipBook=d.book.length===0;d.manualBook=true;d.candidate=null;bookEditing=false;
       save();render();
       (root.querySelector("#today-book-result")||root.querySelector(".plan-route [data-today-action=open-book-picker]"))?.focus();
@@ -600,7 +663,7 @@
       const position=String(f.get("position")||"").trim();
       d.follow={...d.follow,unit:d.unit,position};
     } else return;
-    save();render();
+    save();render();playIfWordChanged(previous);
     if(e.target.id!=="today-position"){window.scrollTo(0,0);root.querySelector("#today-stage-title")?.focus({preventScroll:true});}
   });
 
