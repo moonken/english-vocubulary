@@ -55,3 +55,6 @@
 .task-letter-picker summary {cursor:pointer;color:#265b49}
 .task-single-search {display:grid;gap:4px;font-size:13px;max-width:440px}
 .task-single-search input {padding:8px;min-width:0;min-height:42px;border:1px solid #a8c1af;border-radius:8px;font:inherit}
+
+.task-rows .task-print-no {color:#265b49;background:#edf5eb;border-radius:5px;padding:2px 5px;font-variant-numeric:tabular-nums;font-weight:700}
+#task-range-size:disabled {opacity:.55}
