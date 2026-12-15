@@ -155,6 +155,7 @@ with sync_playwright() as pw:
         expect(p.locator(".plan-route-line",has_text="老师布置的词")).to_contain_text("fly a kite、arrive")
         expect(p.locator(".plan-route-line",has_text="附录小练习")).to_contain_text("代词")
         expect(p.locator(".plan-route-line",has_text="每日两句")).to_contain_text("运动前的提醒")
+        click("open-book-picker")
         click("skip-book")
         click("start")
         expect(p.locator("#today-answer input")).to_be_visible()
