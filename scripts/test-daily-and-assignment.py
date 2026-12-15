@@ -34,6 +34,8 @@ with sync_playwright() as pw:
   p.locator('#task-home [data-nav=study-today]').click()
   p.locator('#today-plan-custom > summary').click()
   p.locator('#study-today-content [data-nav=assignment]').click()
+  p.get_by_role("button",name="更多选词方式").click()
+  p.locator("#task-catalog").select_option("book")
   page=p.locator("#assignment-content")
   p.on("dialog",lambda dialog:dialog.accept())
   expect(p.locator("#task-range-word")).to_be_visible()
