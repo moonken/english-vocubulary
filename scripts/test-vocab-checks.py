@@ -75,7 +75,7 @@ with sync_playwright() as pw:
         assert before["days"][date]["checks"]==after["days"][date]["checks"]
         page.get_by_role("button",name="回到学习").click()
         expect(page.locator(".today-stage-label")).to_have_text("一个语法点")
-        expect(page.locator(".today-task-nav [data-stage=quiz]")).to_be_disabled()
+        expect(page.locator(".today-task-nav [data-stage=quiz]")).to_be_enabled()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         assert not errors,errors
         print(f"PASS {width}px: per-section unlock, listening, spelling, combined session, reload, no schedule changes",flush=True)

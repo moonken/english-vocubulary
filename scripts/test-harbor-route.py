@@ -29,7 +29,7 @@ with sync_playwright() as api:
         expect(page.locator('[data-plan-stage=book] .plan-task-state')).to_have_text("已跳过")
         expect(page.locator(".today-plan input[type=checkbox]")).to_have_count(0)
         act("start").click()
-        for x in ("grammar","appendix","sentence","follow","video","speaking"):
+        for x in ("grammar","appendix","sentence","video","speaking","follow"):
             expect(stage(x)).to_have_attribute("aria-current","step")
             act("pause-stage").click()
         expect(page.locator("#today-stage-title")).to_have_text("今日小测")

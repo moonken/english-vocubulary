@@ -21,7 +21,7 @@ with sync_playwright() as p:
         assert not session["checks"]
         assert not session["media"].get("video",{}).get("settled")
         page.locator("#today-quiz-answer input").fill("date")
-        page.locator("#today-quiz-answer button").click()
+        page.locator("#today-quiz-answer button[type=submit]").click()
         expect(page.locator(".today-feedback")).to_contain_text("答对了")
         page.reload()
         expect(page.locator(".today-feedback")).to_contain_text("答对了")
