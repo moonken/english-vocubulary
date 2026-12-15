@@ -172,11 +172,11 @@
   function homeWordList(){
     const rows=selected();
     if(!rows.length)return "";
-    const limit=12, batch=activeBatch();
+    const batch=activeBatch();
     const list=items=>'<ul class="task-home-words">'+items.map(w=>'<li>'+(Number.isInteger(w.no)?'<span class="task-home-word-no">'+w.no+'</span> ':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>';
     return '<section class="task-home-homework" aria-labelledby="task-home-homework-title">'
       +'<div class="task-home-homework-title"><h2 id="task-home-homework-title">老师布置的词</h2><span>'+rows.length+' 个'+(batch&&printed(batch.source)?' · '+esc(printNames[batch.source.slice(6)]):"")+'</span></div>'
-      +list(rows.slice(0,limit))+(rows.length>limit?'<details><summary>展开剩余 '+(rows.length-limit)+' 个词</summary>'+list(rows.slice(limit))+'</details>':"")+'</section>';
+      +list(rows)+'</section>';
   }
   function renderHome(){
     syncBatch();
