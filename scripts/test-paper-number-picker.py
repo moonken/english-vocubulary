@@ -9,7 +9,7 @@ with sync_playwright() as pw:
     for width in (1366, 375, 320):
         page = browser.new_page(viewport={"width": width, "height": 820})
         errors = []
-        page.on("pageerror", errors.append)
+        page.on("pageerror", lambda error: errors.append(str(error)))
         page.clock.set_fixed_time(datetime(2026, 12, 15, 6, tzinfo=timezone.utc))
         page.goto(base + "#assignment")
         picker = page.locator("#task-catalog")

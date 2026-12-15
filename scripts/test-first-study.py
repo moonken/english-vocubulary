@@ -16,12 +16,14 @@ with sync_playwright() as api:
         p.locator(".home-special > summary").click()
         p.get_by_role("button",name="开始今天的学习").click()
         picker=p.locator("#today-unit")
-        start=p.get_by_role("button",name="按这个计划开始")
+        start=p.get_by_role("button",name="开始学习")
         expect(picker).to_have_value("")
         expect(start).to_have_count(0)
         expect(p.locator("#today-plan-custom")).not_to_have_attribute("open","")
         picker.select_option("6a-4")
         expect(p.locator(".today-quick-preview")).to_contain_text("3 个课本词")
+        expect(p.locator(".plan-route-card")).to_have_count(3)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert start.bounding_box()["y"]+start.bounding_box()["height"]<844
         expect(p.locator("#study-today-content")).not_to_contain_text("recommend.length")
         if width==390:
