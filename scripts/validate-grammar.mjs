@@ -7,7 +7,6 @@ vm.runInNewContext(readFileSync(new URL("../grammar-data.js", import.meta.url),"
 const topics = context.window.GRAMMAR_TOPICS;
 const normalize = value => value.normalize("NFKC").replace(/[‘’]/g,"'").trim().replace(/[.!?。！？]+$/u,"").trim().replace(/\s+/g," ").replace(/\s+([,;:])/g,"$1").toLowerCase();
 const topicIds = new Set(), questionIds = new Set(), prompts = new Set(), counts = {basic:0, advanced:0};
-const forms = new Set();
 const content = s => assert.ok(typeof s === "string" && s.trim().length);
 assert.ok(topics.length);
 for (const t of topics) {
@@ -24,8 +23,7 @@ for (const t of topics) {
   for (const q of t.questions) {
     assert.ok(!questionIds.has(q.id),q.id);
     questionIds.add(q.id);
-    assert.ok(["choice","fill","rewrite"].includes(q.type),q.id);
-    forms.add(q.type);
+    assert.equal(q.type,"choice",q.id);
     content(q.prompt); content(q.explanation);
     assert.ok(!prompts.has(q.prompt),q.id);
     prompts.add(q.prompt);
@@ -41,5 +39,5 @@ for (const t of topics) {
   }
 }
 assert.ok(Object.values(counts).every(n=>n>=10));
-assert.equal(forms.size,3);
+assert.equal(questionIds.size,80);
 console.log(`Grammar data OK: ${topics.length} topics; ${counts.basic} basic and ${counts.advanced} advanced questions.`);

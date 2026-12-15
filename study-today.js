@@ -125,21 +125,42 @@
     const lessons=window.SHANGHAI_DAILY_SENTENCES[st.unit||d.unit];
     return lessons[(st.index||0)%lessons.length];
   }
+  function sentenceRound(d){
+    const st=sentenceState(d), row=sentenceLesson(d), id=st.said?1:0;
+    const target=row[id?5:1], words=target.split(/\s+/u);
+    st.tiles||={};
+    const round=st.tiles[id]||=( {picks:[],result:"",hint:false} );
+    round.picks=[...new Set(round.picks)].filter(i=>Number.isInteger(i)&&i>=0&&i<words.length);
+    const bank=words.map((_,i)=>i);
+    let seed=Array.from(target).reduce((h,c)=>(Math.imul(h,31)+c.codePointAt(0))>>>0,17);
+    for(let i=bank.length-1;i>0;i--){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      const j=seed%(i+1);[bank[i],bank[j]]=[bank[j],bank[i]];
+    }
+    if(bank.every((i,j)=>words[i]===words[j]))bank.push(bank.shift());
+    return {st,row,id,target,words,round,bank};
+  }
   function sentenceCard(d){
-    const st=sentenceState(d),[scene,spoken,spokenZh,cue,frame,model,modelZh]=sentenceLesson(d);
+    const {row,id,target,words,round,bank}=sentenceRound(d);
+    const [scene,,spokenZh,,frame,,modelZh]=row;
     const listen=(text,label)=>'<button type="button" class="button button-ghost sentence-button" data-hear-appendix="'+esc(text)+'" data-appendix-audio-label="'+label+'" aria-pressed="false">'+label+'</button>';
-    const stage=["先说完整句","加一个细节","用在真实情境里"][(st.index||0)%3];
-    const head='<span class="section-kicker">每日两句 · '+stage+'</span><h2 id="today-stage-title" tabindex="-1">'+esc(scene)+'</h2>';
-    if(!st.said)return head+'<section class="today-word today-sentence"><h3>1 / 2　先说一句</h3>'
-      +'<p class="today-sentence-en" lang="en">'+esc(spoken)+'</p><p>'+esc(spokenZh)+'</p>'
-      +'<div class="today-buttons">'+listen(spoken,"听示范")+'</div><p class="muted">听一遍，开口说一遍。也可以换一个词，说成自己的话。</p>'
-      +'<div class="today-buttons">'+action("sentence-said","我说过了，去写一句",true)+'</div></section>';
-    return head+'<section class="today-word today-sentence"><h3>2 / 2　再写一句</h3><p>'+esc(cue)+'</p>'
-      +'<p class="today-sentence-frame" lang="en">'+esc(frame)+'</p>'
-      +'<div class="today-picker today-write-example"><strong>例句</strong><p lang="en">'+esc(model)+'</p><p>'+esc(modelZh)+'</p>'+listen(model,"听例句")+'</div>'
-      +'<label class="today-sentence-input">照着例句，写你自己的句子（也可以写在纸上）<textarea id="today-sentence-draft" maxlength="240" rows="2" lang="en" spellcheck="false">'+esc(st.draft)+'</textarea></label>'
-      +'<p class="muted">检查一下：句首大写了吗？有动词和句末标点吗？你的句子不用和参考句一样。</p>'
-      +'<div class="today-buttons">'+action("sentence-done","我写好了，继续",true)+action("sentence-back","回去再听一遍")+'</div></section>';
+    const solved=round.result==="right", picked=new Set(round.picks), full=picked.size===words.length;
+    const tile=(cmd,i)=>'<button type="button" class="sentence-tile" lang="en" data-today-action="'+cmd+'" data-tile="'+i+'"'
+      +(cmd==="sentence-take"?(' aria-label="'+esc("移回词库："+words[i])+'"'):"")+'>'+esc(words[i])+'</button>';
+    return '<span class="section-kicker">每日两句 · '+(id+1)+' / 2</span><h2 id="today-stage-title" tabindex="-1">'+esc(scene)+'</h2>'
+      +'<section class="today-word today-sentence"><h3>'+(id?"再拼一句":"先拼一句，再跟读")+'</h3><p class="sentence-prompt">'+esc(id?modelZh:spokenZh)+'</p>'
+      +'<div class="sentence-board" role="group" aria-label="已选单词">'
+      +(solved?'<p class="today-sentence-en" lang="en">'+esc(target)+'</p>':round.picks.length?round.picks.map(i=>tile("sentence-take",i)).join(""):'<span class="muted">按顺序点词，把这句话拼出来。</span>')+'</div>'
+      +(solved?'<p class="today-feedback" role="status">拼对了！听一遍，再跟读一遍。</p><div class="today-buttons">'+listen(target,"听整句")+
+          action(id?"sentence-done":"sentence-said",id?"完成每日两句":"去拼下一句",true)+'</div>':
+        '<div class="sentence-bank" role="group" aria-label="可选单词">'+bank.map(i=>picked.has(i)?"":tile("sentence-add",i)).join("")+'</div>'
+        +(round.result==="wrong"?'<p class="today-feedback" role="status">顺序还差一点。点已选词移回去，再试一次。</p>':"")
+        +'<div class="today-buttons">'+action("sentence-check","检查句子",true,full?"":"disabled")+action("sentence-undo","撤销上一个",false,picked.size?"":"disabled")+action("sentence-reset","重排",false,picked.size?"":"disabled")+'</div>'
+        +'<div class="today-buttons">'+action("sentence-hint",round.hint?"收起例句":"看例句",false,'aria-expanded="'+round.hint+'" aria-controls="sentence-model"')+'</div>'
+        +'<div class="today-write-example today-picker" id="sentence-model" '+(round.hint?"":"hidden")+'><strong>例句</strong>'
+        +(id?'<p class="today-sentence-frame" lang="en">'+esc(frame)+'</p>':"")+'<p lang="en">'+esc(target)+'</p><p>'+esc(id?modelZh:spokenZh)+'</p>'
+        +listen(target,"听例句")+'</div>')
+      +'<p class="appendix-audio-status muted" role="status"></p></section>';
   }
   function today(){
     const date=dayKey();
@@ -158,7 +179,7 @@
         d.carryTeacher=(prev.teacher||[]).filter(w=>!known(prev.checks,canon(w.word)));
         if(!prev.grammar?.complete&&prev.grammar?.id)d.grammar={id:prev.grammar.id,index:prev.grammar.index||0};
         if(prev.appendix&&!prev.appendix.complete)d.appendix={...prev.appendix};
-        if(prev.sentence&&!prev.sentence.complete&&prev.sentence.unit===d.unit)d.sentence={...prev.sentence};
+        if(prev.sentence&&!prev.sentence.complete&&prev.sentence.unit===d.unit)d.sentence=structuredClone(prev.sentence);
         if(prev.follow?.position)d.follow={position:prev.follow.position,unit:prev.follow.unit||prev.unit};
         if(order.includes(prev.phase)&&prev.lastActive!==false){
           // Resume unfinished assigned work, without treating a new day as a completed old task.
@@ -462,7 +483,7 @@
       +planLine(d,"teacher","老师布置的词",d.teacher.length?d.teacher.length+" 个作业词 · "+preview(d.teacher):"还没选作业词",teacherPicker(d.teacher.length?"改老师词":"选老师词"),Boolean(d.teacher.length&&done(d,"teacher")));
     const practice=planLine(d,"grammar","一个语法点",t?.title||"今天的语法练习",done(d,"grammar")?action("recap-grammar","回看当天语法"):"",done(d,"grammar"),done(d,"grammar")?"":changeGrammar)
       +planLine(d,"appendix","附录小练习",appendixCardFor(d).title+" · 1 题","",done(d,"appendix"))
-      +planLine(d,"sentence","每日两句",sentenceLesson(d)[0]+" · 说一句，写一句","",done(d,"sentence"))
+      +planLine(d,"sentence","每日两句",sentenceLesson(d)[0]+" · 拼两句，再跟读","",done(d,"sentence"))
       +planLine(d,"follow","课文跟读","第 "+u.reading[0]+" 页 · 跟读开头两句","",done(d,"follow"))
       +[...mediaKinds].map(kind=>mediaPlanLine(d,kind)).join("");
     const quiz=planLine(d,"quiz","今日小测",d.postQuiz?.complete?"已作答，可回看结果":"可随时做，看看哪里还不熟",action("open-quiz",d.postQuiz?.complete?"看小测结果":"去做小测"),Boolean(d.postQuiz?.complete));
@@ -554,7 +575,14 @@
     const {t,q}=exerciseState(d), next=t?.questions?.[((d.grammar.index||0)+1)%t.questions.length]||q;
     const aq=appendixCardFor(d);
     const signature=JSON.stringify([picked.map(w=>canon(w.word)),t?.id,d.grammar.index||0,d.appendix.sequence,skipped(d,"grammar"),skipped(d,"appendix")]);
-    if(d.postQuiz?.signature===signature||d.postQuiz?.complete||d.postQuiz?.responses?.length)return d.postQuiz;
+    if(d.postQuiz?.signature===signature||d.postQuiz?.complete||d.postQuiz?.responses?.length){
+      if(!d.postQuiz.complete)for(const [i,card] of d.postQuiz.deck.entries()){
+        if(card.category!=="语法"||card.options?.length||d.postQuiz.responses[i])continue;
+        const source=grammar.flatMap(topic=>topic.questions).find(item=>item.prompt===card.prompt||item.originalPrompt===card.prompt||(item.explanation===card.note&&item.answers[0]===card.answers[0]));
+        if(source?.options?.length){card.options=source.options;card.prompt=source.prompt;save();}
+      }
+      return d.postQuiz;
+    }
     const deck=picked.slice(0,3).map(w=>{
       const variants=Array.isArray(w.alt)?w.alt:typeof w.alt==="string"?[w.alt]:[];
       return {category:"词汇",prompt:w.meaning||"听发音，写出英文",sound:w.word,answers:[w.word,...variants,w.word.replace(/\s*\([^)]*\)/g,"").trim()].filter(Boolean)};
@@ -780,15 +808,31 @@
       data.appendixCursor=Math.max(data.appendixCursor,d.appendix.sequence+1);
       d.lastResult=null;
     }
-    if(d.phase==="sentence"&&!done(d,"sentence")){
-      const st=sentenceState(d);
-      if(cmd==="sentence-said")st.said=true;
-      if(cmd==="sentence-back")st.said=false;
-      if(cmd==="sentence-done"&&st.said){
+    if(cmd.startsWith("sentence-")&&d.phase==="sentence"&&!peek&&!done(d,"sentence")){
+      const {st,round,words,id}=sentenceRound(d),i=Number(b.dataset.tile);
+      const editable=round.result!=="right";
+      if(cmd==="sentence-add"&&editable&&Number.isInteger(i)&&i>=0&&i<words.length&&!round.picks.includes(i)){round.picks.push(i);round.result="";}
+      if(cmd==="sentence-take"&&editable){round.picks=round.picks.filter(x=>x!==i);round.result="";}
+      if(cmd==="sentence-undo"&&editable){round.picks.pop();round.result="";}
+      if(cmd==="sentence-reset"&&editable){round.picks=[];round.result="";}
+      if(cmd==="sentence-hint"&&editable)round.hint=!round.hint;
+      if(cmd==="sentence-check"&&editable&&round.picks.length===words.length)round.result=round.picks.every((x,j)=>words[x]===words[j])?"right":"wrong";
+      if(cmd==="sentence-said"&&id===0&&!editable)st.said=true;
+      if(cmd==="sentence-done"&&id===1&&!editable){
         st.complete=true;
         data.sentenceCursor[st.unit]=Math.max(data.sentenceCursor[st.unit]||0,st.index+1);
         d.lastResult=null;
       }
+      save();render();
+      const by=key=>root.querySelector('[data-today-action="'+key+'"]:not([disabled])');
+      const focus=cmd==="sentence-check"?(by("sentence-said")||by("sentence-done")||by("sentence-check")):
+        cmd==="sentence-add"?(by("sentence-add")||by("sentence-check")):
+        cmd==="sentence-take"?root.querySelector('[data-today-action="sentence-add"][data-tile="'+i+'"]'):
+        cmd==="sentence-said"||cmd==="sentence-done"?root.querySelector("#today-stage-title"):
+        (by(cmd)||by("sentence-add"));
+      focus?.focus({preventScroll:true});
+      if(cmd==="sentence-said"||cmd==="sentence-done")window.scrollTo(0,0);
+      return;
     }
     if(cmd==="media-done"&&mediaKinds.has(b.dataset.kind)&&(d.phase===b.dataset.kind||peek===b.dataset.kind)){
       const kind=b.dataset.kind, clip=mediaState(d,kind);
@@ -821,11 +865,6 @@
     e.preventDefault();
     const next=tiles[Math.max(0,Math.min(by[e.key],tiles.length-1))];
     tile.tabIndex=-1;next.tabIndex=0;next.focus();
-  });
-  root.addEventListener("input",e=>{
-    if(e.target.id!=="today-sentence-draft")return;
-    const d=today(),st=sentenceState(d);
-    if(!st.complete){st.draft=e.target.value.slice(0,240);save();}
   });
   root.addEventListener("change",e=>{
     const el=e.target,d=today();

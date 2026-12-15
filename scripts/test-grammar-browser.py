@@ -75,10 +75,10 @@ with sync_playwright() as pw:
         # Existing home and vocabulary navigation are still reachable.
         page.locator('.main-nav [data-nav="dashboard"]').click()
         expect(page.locator("#view-dashboard")).to_be_visible()
-        page.locator('.hero [data-nav="grammar"]').click()
+        page.locator('.home-special-tools [data-nav="grammar"]').click()
         expect(page.locator("#view-grammar")).to_be_visible()
         page.locator('.main-nav [data-nav="dashboard"]').click()
-        page.locator('.hero [data-nav="textbook"]').click()
+        page.locator('.home-special-tools [data-nav="textbook"]').click()
         expect(page.locator("#view-textbook")).to_be_visible()
         expect(page.get_by_role("button", name="听写所选")).to_be_disabled()
         assert not failures, failures
