@@ -62,12 +62,22 @@ with sync_playwright() as pw:
         with p.expect_request(lambda req:"dictvoice?audio=date&" in req.url):
             p.get_by_role("button",name="开始学习").click()
         expect(p.locator(".today-phonics")).to_have_attribute("aria-label","date")
+        group=p.locator(".today-group-nav")
+        expect(group.get_by_role("button",name="date",exact=True)).to_have_attribute("aria-current","step")
+        with p.expect_request(lambda req:"dictvoice?audio=sports%20ground&" in req.url):
+            group.get_by_role("button",name="sports ground",exact=True).click()
+        expect(p.locator(".today-phonics")).to_have_attribute("aria-label","sports ground")
+        with p.expect_request(lambda req:"dictvoice?audio=date&" in req.url):
+            p.get_by_role("button",name="认识了").click()
+        expect(group.get_by_role("button",name="sports ground，已练",exact=True)).to_be_disabled()
         with p.expect_request(lambda req:"dictvoice?audio=ground&" in req.url):
             p.get_by_role("button",name="认识了").click()
         expect(p.locator(".today-phonics")).to_have_attribute("aria-label","ground")
         p.get_by_role("button",name="想测一下？遮住试写").click()
         expect(p.locator("#today-answer")).to_be_visible()
-        assert len(requests)==2,requests
+        expect(group.get_by_role("button",name="第 2 词",exact=True)).to_have_attribute("aria-current","step")
+        expect(group).not_to_contain_text("ground")
+        assert len(requests)==4,requests
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errs, errs
         print(f"PASS {width}px: unit range, numbered assignment, visible results, resume entry",flush=True)
