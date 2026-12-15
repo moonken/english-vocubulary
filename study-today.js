@@ -224,7 +224,7 @@
   const skipped=(d,x)=>Boolean(d.skipped?.[x]||x==="book"&&d.skipBook||mediaKinds.has(x)&&d.media?.[x]?.settled==="skip");
   const pending=(d,x)=>!skipped(d,x)&&!done(d,x);
   const routeTasks=(d,book=d.book)=>taskOrder.filter(x=>!skipped(d,x)&&(!wordsPhase.has(x)||(x==="book"?book:d[x]).length));
-  const quizNeeded=d=>!skipped(d,"quiz")&&(Boolean(d.postQuiz?.deck?.length)||Object.keys(d.checks).length>0||done(d,"grammar")||done(d,"appendix"));
+  const quizNeeded=d=>!skipped(d,"quiz");
   function setSkipped(d,x,off){
     if(!taskOrder.includes(x))return;
     if(off)d.skipped[x]=true;
@@ -465,7 +465,7 @@
       +planLine(d,"sentence","每日两句",sentenceLesson(d)[0]+" · 说一句，写一句","",done(d,"sentence"))
       +planLine(d,"follow","课文跟读","第 "+u.reading[0]+" 页 · 跟读开头两句","",done(d,"follow"))
       +[...mediaKinds].map(kind=>mediaPlanLine(d,kind)).join("");
-    const quiz=planLine(d,"quiz","今日小测",d.postQuiz?.complete?"已作答，可回看结果":"学完就测，看看哪里还不熟","",Boolean(d.postQuiz?.complete));
+    const quiz=planLine(d,"quiz","今日小测",d.postQuiz?.complete?"已作答，可回看结果":"可随时做，看看哪里还不熟",action("open-quiz",d.postQuiz?.complete?"看小测结果":"去做小测"),Boolean(d.postQuiz?.complete));
     const overview=confirmed?'<section class="today-quick-preview plan-route" aria-label="今天的学习任务"><div class="plan-route-heading"><h2>今天怎么学</h2><span>按顺序学习，到每一站再决定要不要做</span></div>'+(bookEditing?bookPicker(d):"")+'<div class="plan-route-grid">'
       +routeCard("⚓","词汇码头","复习和新词",vocab,"green")+routeCard("✦","表达小岛","语法、说写、跟读",practice,"gold")+routeCard("⚑","灯塔小测","练完照一照",quiz,"purple")+'</div></section>':'<section class="plan-onboard plan-route" aria-label="今天怎么学"><h3>今天怎么学</h3><p>选好单元就能看到新词和练习。也可以先选老师布置的词。</p>'+teacherPicker(d.teacher.length?"改老师词":"选老师词")+'</section>';
     return '<section class="today-plan today-plan-v2">'+hero+overview+'</section>';
@@ -477,8 +477,8 @@
     return '<nav class="today-task-nav" aria-label="学习任务">'+taskOrder.map(x=>{
       const empty=wordsPhase.has(x)&&!stageList(d,x).length;
       const off=skipped(d,x),finished=x==="quiz"?d.postQuiz?.complete:done(d,x);
-      const stateText=off?"已跳过":x===phase?"当前":empty?"未安排":finished?(wordsPhase.has(x)?"可测试":mediaKinds.has(x)&&d.media[x]?.settled!=="watched"?"可补看":"已完成"):x==="quiz"&&!allLearned(d)?"学完解锁":"待学习";
-      return '<button type="button" data-today-action="jump" data-stage="'+x+'" data-task-state="'+(off?"off":finished&&!empty?"done":"on")+'" '+(x===phase?'aria-current="step" ':"")+(x==="quiz"&&!off&&!allLearned(d)?"disabled ":"")+'><span class="today-task-icon" aria-hidden="true">'+icons[x]+'</span><b>'+navLabels[x]+'</b><small>'+stateText+'</small></button>';
+      const stateText=off?"已跳过":x===phase?"当前":empty?"未安排":finished?(wordsPhase.has(x)?"可测试":mediaKinds.has(x)&&d.media[x]?.settled!=="watched"?"可补看":"已完成"):x==="quiz"?"随时可做":"待学习";
+      return '<button type="button" data-today-action="jump" data-stage="'+x+'" data-task-state="'+(off?"off":finished&&!empty?"done":"on")+'" '+(x===phase?'aria-current="step" ':"")+'><span class="today-task-icon" aria-hidden="true">'+icons[x]+'</span><b>'+navLabels[x]+'</b><small>'+stateText+'</small></button>';
     }).join("")+'</nav>';
   }
   const checkLabels={review:"复习",book:"课本词",teacher:"作业词",all:"三项合测"};
@@ -548,30 +548,33 @@
     return '<aside class="vocab-check-launcher" aria-label="词汇检查"><div><b>词汇检查</b><small>现在可测：'+ready.map(x=>checkLabels[x]).join("、")+'</small></div>'+action("vocab-hub","去测试")+'</aside>';
   }
   function createPostQuiz(d){
-    const picked=unique([...d.book,...d.teacher,...d.review]).filter(w=>known(d.checks,canon(w.word)));
-    picked.sort((a,b)=>Number(!!d.checks[canon(a.word)].right)-Number(!!d.checks[canon(b.word)].right));
+    const picked=unique([...wordsPhase].flatMap(x=>stageList(d,x).filter(w=>!skipped(d,x)||known(d.checks,canon(w.word)))));
+    const priority=w=>{const mark=known(d.checks,canon(w.word));return mark?Number(mark.right)*2:1;};
+    picked.sort((a,b)=>priority(a)-priority(b));
     const {t,q}=exerciseState(d), next=t?.questions?.[((d.grammar.index||0)+1)%t.questions.length]||q;
     const aq=appendixCardFor(d);
-    const signature=JSON.stringify([picked.map(w=>canon(w.word)),t?.id,d.grammar.index||0,d.appendix.sequence,done(d,"grammar"),done(d,"appendix")]);
+    const signature=JSON.stringify([picked.map(w=>canon(w.word)),t?.id,d.grammar.index||0,d.appendix.sequence,skipped(d,"grammar"),skipped(d,"appendix")]);
     if(d.postQuiz?.signature===signature||d.postQuiz?.complete||d.postQuiz?.responses?.length)return d.postQuiz;
     const deck=picked.slice(0,3).map(w=>{
       const variants=Array.isArray(w.alt)?w.alt:typeof w.alt==="string"?[w.alt]:[];
       return {category:"词汇",prompt:w.meaning||"听发音，写出英文",sound:w.word,answers:[w.word,...variants,w.word.replace(/\s*\([^)]*\)/g,"").trim()].filter(Boolean)};
     });
-    if(next&&done(d,"grammar"))deck.push({category:"语法",prompt:next.prompt,options:next.options,answers:next.answers,note:next.explanation});
-    if(done(d,"appendix"))deck.push({category:"附录 · "+aq.title,prompt:aq.prompt,hint:aq.hint,answers:aq.answers,allowSpaces:aq.allowSpaces,note:aq.note});
+    if(next&&!skipped(d,"grammar"))deck.push({category:"语法",prompt:next.prompt,options:next.options,answers:next.answers,note:next.explanation});
+    if(!skipped(d,"appendix"))deck.push({category:"附录 · "+aq.title,prompt:aq.prompt,hint:aq.hint,answers:aq.answers,allowSpaces:aq.allowSpaces,note:aq.note});
+    d.media||={}; // Early quizzes must not mark video tasks as legacy.
     d.postQuiz={signature,deck,index:0,responses:[],complete:false};
     save();
     return d.postQuiz;
   }
   function postQuizCard(d){
     const z=d.postQuiz,q=z.deck[z.index],r=z.responses[z.index];
+    if(!q)return '<h2 id="today-stage-title" tabindex="-1">今日小测</h2><p>今天还没有可测的内容。可以先做一项，再回来试试。</p><div class="today-buttons">'+action("exit-quiz","返回学习",true)+'</div>';
     if(z.complete){
       const right=z.responses.filter(r=>r.right).length;
       const missed=z.deck.filter((x,i)=>!z.responses[i]?.right);
-      return '<h2 id="today-stage-title" tabindex="-1">今天的计划做完了</h2><p>小测答对 <b>'+right+' / '+z.deck.length+'</b> 题。'+(missed.length?" 下面这几题可以再看一眼。":" 明天接着学。")+'</p>'
+      return '<h2 id="today-stage-title" tabindex="-1">'+(allLearned(d)?"今天的计划做完了":"今日小测做完了")+'</h2><p>小测答对 <b>'+right+' / '+z.deck.length+'</b> 题。'+(missed.length?" 下面这几题可以再看一眼。":allLearned(d)?" 明天接着学。":"")+'</p>'
         +(missed.length?'<ul class="today-quiz-misses">'+missed.map(x=>'<li><span>'+esc(x.prompt)+'</span> <b lang="en">'+esc(x.answers[0])+'</b></li>').join("")+'</ul>':"")
-        +'<div class="today-buttons">'+go("dashboard","回首页")+(d.extraDue?action("more-review","再复习一小批"):"")+'</div>';
+        +'<div class="today-buttons">'+go("dashboard","回首页")+(!allLearned(d)?action("exit-quiz","继续今天的学习",true):"")+(d.extraDue?action("more-review","再复习一小批"):"")+'</div>';
     }
     const options=q.options?'<div class="today-choices">'+q.options.map((choice,i)=>action("quiz-answer",esc(choice),false,'data-opt="'+i+'"')).join("")+'</div>'
      :'<form class="today-range" id="today-quiz-answer"><label>写出英文<input name="answer" lang="en" required autocapitalize="off" autocomplete="off" spellcheck="false"></label><button class="button button-primary" type="submit">检查答案</button></form>';
@@ -581,7 +584,7 @@
   }
   function postQuizAnswer(d,input){
     const z=d.postQuiz,q=z?.deck[z.index];
-    if(!z||z.complete||!q||z.responses[z.index]||!allLearned(d))return;
+    if(!z||z.complete||!q||z.responses[z.index]||skipped(d,"quiz"))return;
     const normal=text=>q.allowSpaces?canon(text).replace(/-/g," "):canon(text);
     z.responses[z.index]={right:q.answers.some(x=>normal(x)===normal(input))};
   }
@@ -611,9 +614,9 @@
     if(!pending(d,d.phase))nextStage(d);
     const vocab=vocabSession(d), checking=d.vocabView==="hub"||Boolean(vocab);
     if(d.vocabView&&!checking)d.vocabView=null;
-    const all=allLearned(d), z=all&&quizNeeded(d)?createPostQuiz(d):null;
-    const phase=checking?"vocab":peek||(all?(z?.deck.length?"quiz":"finish"):d.phase),inQuiz=phase==="quiz"&&!peek;
-    const w=!checking&&!peek&&!all&&wordsPhase.has(d.phase)?focusWord(d):null;
+    const all=allLearned(d), z=(all||d.quizOpen)&&quizNeeded(d)?createPostQuiz(d):null;
+    const phase=checking?"vocab":peek||(z&&(d.quizOpen||z.deck.length)?"quiz":all?"finish":d.phase),inQuiz=phase==="quiz"&&!peek;
+    const w=!checking&&!peek&&!inQuiz&&!all&&wordsPhase.has(d.phase)?focusWord(d):null;
     const showingWord=w&&d.phase!=="review"&&!known(d.seen,canon(w.word))?.recall;
     const route=routeTasks(d);
     const n=route.filter(x=>x==="quiz"?d.postQuiz?.complete:done(d,x)).length;
@@ -621,7 +624,7 @@
     const position=vocab?Math.min(vocab.index+1,total):inQuiz?Math.min(z.index+1,total):Math.min(n,total);
     const header='<header class="study-header today-focus-header">'+action("edit","← 返回计划")+'<div class="study-round"><div class="study-title"><strong>'+(checking?"词汇检查":inQuiz?"今日小测":"今日学习计划")+'</strong><span>'+position+' / '+(route.length||inQuiz||vocab?total:0)+'</span></div><div class="study-progress" role="progressbar" aria-label="当前进度" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+position+'"><i style="width:'+100*position/total+'%"></i></div></div>'
       +(showingWord?action("favorite",state.wordbook.includes(detailId(w))?"✓ 已收藏":"＋ 生词本",false,'aria-pressed="'+state.wordbook.includes(detailId(w))+'"'):"<span></span>")+'</header>';
-    const pause=!checking&&!peek&&(inQuiz&&!d.postQuiz.complete||!all)?'<div class="today-stage-tools"><div class="today-stage-name"><span aria-hidden="true">'+icons[phase]+'</span><p class="today-stage-label">'+taskName(phase)+'</p></div>'+action("pause-stage","今天跳过",false,'data-stage="'+phase+'"')+'</div>':"";
+    const pause=!checking&&!peek&&(inQuiz?!d.postQuiz.complete:!all)?'<div class="today-stage-tools"><div class="today-stage-name"><span aria-hidden="true">'+icons[phase]+'</span><p class="today-stage-label">'+taskName(phase)+'</p></div>'+action("pause-stage","今天跳过",false,'data-stage="'+phase+'"')+(inQuiz&&!all?action("exit-quiz","返回学习"):"")+'</div>':"";
     const last=d.lastResult;
     const feedback=!checking&&!inQuiz&&!peek&&last?'<p class="today-focus-feedback" role="status">'+(last.grammar?"语法答对了！":'<b lang="en">'+esc(last.word)+'</b> · '+(last.right?(last.self?"已标记认识":"答对了")+(last.due?"，下次复习 "+esc(last.due):""):"明天再复习"))+'</p>':"";
     const peekContent=peek&&skipped(d,peek)?'<h2 id="today-stage-title" tabindex="-1">'+taskName(peek)+'</h2><p>今天先跳过了这项，进度还在。</p><div class="today-buttons">'+action("unpause-stage","加回今天",true,'data-stage="'+peek+'"')+action("resume","返回学习")+'</div>':peek==="grammar"&&done(d,"grammar")?grammarRecap(d):mediaKinds.has(peek)?mediaCard(d,peek):peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+(wordsPhase.has(peek)?vocabTestButtons(d,peek):"")+'</div>':"";
@@ -706,6 +709,13 @@
     window.SHANGHAI_PHONICS_DECK?.stop();
     if(cmd==="edit"){d.editing=true;d.lastResult=null;d.vocabView=null;peek=null;}
     if(cmd==="resume")peek=null;
+    if(cmd==="open-quiz"){
+      if(!hasUnit(d))return;
+      if(!d.planned)addWords(d,suggestedWords(d));
+      d.planned=true;d.editing=false;d.vocabView=null;bookEditing=false;
+      d.quizOpen=!skipped(d,"quiz");peek=d.quizOpen?null:"quiz";
+    }
+    if(cmd==="exit-quiz"){d.quizOpen=false;peek=null;}
     if(cmd==="recap-grammar"&&d.grammar.complete){d.editing=false;d.vocabView=null;peek="grammar";}
     if(cmd==="vocab-hub"){d.vocabView="hub";peek=null;}
     if(cmd==="vocab-exit"){d.vocabView=null;peek=null;}
@@ -722,10 +732,10 @@
       d.vocabView=null;
       const target=b.dataset.stage;
       if(skipped(d,target))peek=target;
-      else if(target==="quiz"&&allLearned(d))peek=null;
+      else if(target==="quiz"){d.quizOpen=true;peek=null;}
       else if(order.includes(target)){
         peek=done(d,target)?target:null;
-        if(!peek){d.phase=target;d.lastActive=true;d.lastResult=null;}
+        if(!peek){d.quizOpen=false;d.phase=target;d.lastActive=true;d.lastResult=null;}
       }
     }
     if(cmd==="open-book-picker"||cmd==="close-book-picker"){
@@ -737,11 +747,12 @@
     if(cmd==="pause-stage"||cmd==="unpause-stage"){
       const target=b.dataset.stage;
       setSkipped(d,target,cmd==="pause-stage");
+      if(target==="quiz")d.quizOpen=cmd==="unpause-stage";
       if(cmd==="unpause-stage"&&order.includes(target)&&pending(d,target))d.phase=target;
       d.lastResult=null;peek=null;
     }
     if(cmd==="quiz-answer"||cmd==="quiz-forgot")postQuizAnswer(d,cmd==="quiz-forgot"?"":d.postQuiz?.deck[d.postQuiz.index]?.options?.[Number(b.dataset.opt)]);
-    if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&allLearned(d)){
+    if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&!skipped(d,"quiz")){
       if(d.postQuiz.index+1>=d.postQuiz.deck.length)d.postQuiz.complete=true;
       else d.postQuiz.index++;
     }
@@ -749,9 +760,9 @@
       if(!hasUnit(d))return;
       if(!d.planned)addWords(d,suggestedWords(d));
       bookEditing=false;
-      d.planned=true;d.editing=false;d.lastActive=true;
+      d.planned=true;d.editing=false;d.lastActive=true;d.quizOpen=false;
     }
-    if(cmd==="more-review"){peek=null;setSkipped(d,"review",false);fillReview(d,dayKey(),true);d.phase="review";d.lastResult=null;}
+    if(cmd==="more-review"){peek=null;setSkipped(d,"review",false);fillReview(d,dayKey(),true);d.quizOpen=false;d.phase="review";d.lastResult=null;}
     if(cmd==="familiar"||cmd==="unfamiliar")grade(d,cmd==="familiar",true);
     if(cmd==="recall"&&w){
       const k=canon(w.word);
@@ -790,7 +801,7 @@
     if(cmd==="follow-done"){const position=root.querySelector("#today-position input")?.value.trim();d.follow={...d.follow,unit:d.unit,position,done:true};d.lastResult=null;}
     save();render();playIfWordChanged(previous);
     if(cmd==="recall")root.querySelector("#today-answer input")?.focus({preventScroll:true});
-    if(["start","edit","recap-grammar","pause-stage","unpause-stage","familiar","unfamiliar","forgot","follow-done","media-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next","vocab-hub","vocab-test","vocab-redo","vocab-exit","vocab-forgot","vocab-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
+    if(["start","edit","open-quiz","exit-quiz","recap-grammar","pause-stage","unpause-stage","familiar","unfamiliar","forgot","follow-done","media-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next","vocab-hub","vocab-test","vocab-redo","vocab-exit","vocab-forgot","vocab-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("pointerover",e=>{
