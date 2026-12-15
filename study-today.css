@@ -203,3 +203,61 @@
 .today-video p {line-height:1.5;color:#4d665b}
 .today-video .today-buttons {align-items:center}
 @media(max-width:360px){.today-task-nav b {font-size:11px}.today-task-nav small {font-size:10px}}
+
+/* English Harbor: an illustrated route, with quieter colors around the exercises. */
+#view-study-today {--harbor-navy:#20365c;--harbor-blue:#235a94;--harbor-sky:#e5f6ff;--harbor-outline:#c2dceb}
+#view-study-today .plan-hero {color:var(--harbor-navy);background:linear-gradient(122deg,#eef9ff 12%,#d7f3ff 100%);border:1px solid #b7dfef;box-shadow:0 5px 0 #cde5ef;border-radius:26px}
+#view-study-today .plan-route-art {width:53%;height:100%;opacity:1;right:0;bottom:0;z-index:-1}
+.plan-hero-meta .button,.plan-hero-unit label,.plan-hero-meta time,.plan-hero-intro,.plan-hero-actions > span {color:#294c71}
+.plan-hero-meta .button {background:#fff9;border-color:#bad8eb}
+.plan-hero-meta .button:hover {background:white}
+.plan-hero-tag {color:#a34b30;letter-spacing:.11em}
+.plan-hero-unit {background:#fffE;border-color:#bad8eb;border-radius:15px}
+.plan-hero-unit select {border-color:#aac9e0;color:#20365c}
+.plan-hero-actions .button {background:#ffcf61;border:1px solid #ce871e;box-shadow:0 3px 0 #d89834;border-radius:14px;color:#332708}
+.plan-hero-actions .button:hover {background:#ffe38a}
+#view-study-today .plan-hero :is(button,select):focus-visible {outline-color:var(--harbor-blue)}
+.plan-route-heading {margin-top:10px}
+.plan-route-heading h2 {color:var(--harbor-navy)}
+.plan-route-card {--plan-accent:#245f53;--plan-wash:#e2f6ee;border-radius:20px;box-shadow:0 4px 0 #e5eeed}
+.plan-route-card[data-tone="gold"] {--plan-accent:#85472d;--plan-wash:#ffecd9}
+.plan-route-card[data-tone="purple"] {--plan-accent:#59487e;--plan-wash:#eee7ff}
+.plan-route-index {border-radius:12px;box-shadow:inset 0 -3px #0002;font-size:19px}
+.plan-route-line {grid-template-columns:25px minmax(0,1fr) auto;align-items:start;gap:5px 7px}
+.plan-route-line[data-off=true] > div:first-of-type > strong {color:#506174}
+.plan-route-line[data-off=true] .plan-route-dot {filter:saturate(.2)}
+.plan-route-dot {display:grid;place-items:center;border-radius:8px;width:25px;height:25px;margin:0;font-size:14px;color:var(--plan-accent);background:var(--plan-wash)}
+.plan-route-control {grid-column:2/-1}
+.plan-task-choice {display:flex;gap:5px;align-items:center;min-height:36px;border-radius:9px;background:#f1f6fa;padding:3px 6px;color:#274669;cursor:pointer;white-space:nowrap}
+.plan-task-choice input {box-sizing:border-box;width:16px;height:16px;accent-color:var(--harbor-blue);margin:0;cursor:inherit}
+.plan-task-choice span {font-size:11px;font-weight:720}
+.plan-task-choice:has(:disabled) {background:#ecf5ee;color:#35594a;cursor:default}
+.plan-route-line[data-off=true] .plan-task-choice {background:#f0f0f5;color:#505364}
+.today-focus #study-today-content {--study-ink:var(--harbor-navy)}
+.today-focus-header {background:#eaf7ff;border:1px solid var(--harbor-outline);border-radius:19px;padding:7px 9px;box-shadow:0 3px 0 #dceaf2}
+.today-focus-header .study-title strong {color:var(--harbor-navy)}
+.today-task-nav button {background:#fafcff;border:1px solid var(--harbor-outline);border-radius:13px;min-height:55px;align-content:center;cursor:pointer}
+.today-task-nav button[aria-current] {background:#ffedb0;border-color:#c99539;box-shadow:0 2px 0 #e9be6a}
+.today-task-nav button[data-task-state=done]:not([aria-current]) {background:#e9f7ec;border-color:#b2d8be}
+.today-task-nav button[data-task-state=off]:not([aria-current]) {background:#f1f1f6;border-color:#d8d9e4}
+.today-task-icon {color:#294f80;font-size:15px;line-height:1.04}
+.today-task-nav button:disabled {cursor:default}
+.today-stage-tools {display:flex;justify-content:space-between;gap:8px;align-items:center;max-width:740px;margin:0 auto 7px}
+.today-stage-tools .button {min-height:40px;font-size:12px;background:#f4f8fc;border-color:var(--harbor-outline);color:#345883}
+.today-stage-label {margin:0;color:#285881}
+.today-stage-name {display:flex;gap:4px;align-items:center}
+.today-stage-name > span {display:inline-grid;place-items:center;background:#dceffc;border-radius:9px;width:28px;height:28px;margin-right:3px}
+.today-focus .study-main,.today-focus .today-group-nav {border-color:var(--harbor-outline);border-radius:20px}
+.today-focus .study-main {box-shadow:0 5px 0 #ddeaf1}
+.today-focus .today-group-nav {background:#f1f8fe}
+.today-focus .today-group-track .button[data-word-state=current],.today-focus .today-buttons .button-primary {background:#245b92;border-color:#245b92;color:white}
+.today-dock {position:relative;isolation:isolate;overflow:hidden;min-height:205px;align-content:center;padding:clamp(15px,4vw,34px);background:#ecf9ff}
+.today-focus .today-dock .plan-route-art {width:47%;max-height:200px;opacity:.58}
+@media(max-width:600px){
+  #view-study-today .plan-hero .plan-route-art {width:54%;height:auto;bottom:35%;right:-6%;opacity:.48}
+  .plan-hero h2,.plan-hero-intro,.plan-hero-tag {position:relative}
+}
+@media(max-width:370px){
+  .plan-route-line {grid-template-columns:23px minmax(0,1fr) auto;gap:4px}
+  .plan-task-choice {padding-inline:4px}
+}
