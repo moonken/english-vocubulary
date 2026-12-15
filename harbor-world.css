@@ -107,3 +107,7 @@ body {
   .app-shell .view,.loading-mark {animation:none}
   .app-shell .button {transition:none}
 }
+
+@media(max-width:400px){
+  .main-nav .nav-icon {display:none}
+}

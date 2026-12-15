@@ -4,9 +4,76 @@
   const c = (prompt, options, answer, explanation) => ({type:"choice",prompt,options,answers:[answer],explanation});
   const f = (prompt, answer, explanation) => ({type:"fill",prompt,answers:[answer].flat(),explanation});
   const r = (prompt, answer, explanation) => ({type:"rewrite",prompt,answers:[answer].flat(),explanation});
+  // Each former typed question has three reviewed distractors; alternative answers stay out of the displayed choices.
+  const distractors = {
+    "who-what-2": ["What did Leo played after school?", "What played badminton after school?", "What does Leo play after school?"],
+    "who-what-3": ["What did Tom wake up?", "What did wake Tom up?", "What wakes Tom up?"],
+    "who-what-4": ["Who helped Tracy before the match?", "Who did our coach helped before the match?", "Who did Tracy help before the match?"],
+    "articles-2": ["a", "an", "不填"],
+    "articles-3": ["a", "each", "不填"],
+    "nouns-1": ["child", "childs", "childrens"],
+    "nouns-3": ["teacher's", "teachers", "teachers's"],
+    "pronouns-2": ["her", "she", "herself"],
+    "pronouns-3": ["them", "their", "theirs"],
+    "present-1": ["take", "took", "taking"],
+    "present-3": ["Ella doesn't plays tennis every Tuesday", "Ella don't play tennis every Tuesday", "Ella didn't play tennis every Tuesday"],
+    "past-future-1": ["go", "goes", "have gone"],
+    "past-future-3": ["going to visit", "am going visit", "am going to visiting"],
+    "prepositions-1": ["at", "in", "by"],
+    "prepositions-3": ["by", "with", "to"],
+    "amount-2": ["few", "a little", "little"],
+    "amount-3": ["many", "few", "several"],
+    "comparing-1": ["shorter", "short", "most short"],
+    "comparing-3": ["Route A is longer than Route B", "Route A is not as long as Route B", "Route A has the same width as Route B"],
+    "simple-patterns-1": ["is", "was", "has"],
+    "simple-patterns-2": ["Don't keeps the gate open", "Don't keep the gate closed", "Not keep the gate open"],
+    "modals-2": ["warms", "warming", "to warm"],
+    "linking-basics-2": ["so", "or", "although"],
+    "linking-basics-3": ["We stayed inside, so it was raining", "It was raining, so we went outside", "We stayed inside so that it was raining"],
+    "perfect-1": ["lived", "had lived", "has live"],
+    "perfect-3": ["since", "at", "by"],
+    "perfect-4": ["Amy has been a member of the club since three years", "Amy was a member of the club for three years", "Amy has been a member of the club for three years ago"],
+    "past-progressive-1": ["made", "was making", "are making"],
+    "past-progressive-3": ["carry", "carried", "to carry"],
+    "passive-2": ["closed", "is closed", "was closing"],
+    "passive-3": ["The results will publish tomorrow", "The results were published tomorrow", "The results will be publish tomorrow"],
+    "nonfinite-1": ["sing", "to sing", "sang"],
+    "nonfinite-3": ["laughs", "to laugh", "laughed"],
+    "nonfinite-4": ["tell", "to tell", "told"],
+    "object-clauses-2": ["that", "what", "why"],
+    "object-clauses-3": ["I don't know where does Leo live", "I don't know where Leo live", "I don't know where does Leo lives"],
+    "adverbial-clauses-1": ["stay", "stayed", "will staying"],
+    "adverbial-clauses-3": ["Unless you don't show a ticket, you can't enter", "Unless you show a ticket, you can enter", "Unless you will show a ticket, you can't enter"],
+    "purpose-result-1": ["We left early so that could catch the first train", "We left early so that we could caught the first train", "We missed the first train so that we could leave early"],
+    "purpose-result-3": ["such that", "in order", "because of"],
+    "relative-clauses-2": ["which", "that", "when"],
+    "relative-clauses-3": ["The book that you lent me is about Shanghai", "The book that I lent you it is about Shanghai", "The book that I lent is about you Shanghai"],
+    "agreement-1": ["are", "have", "be"],
+    "agreement-3": ["have", "had", "having"],
+    "word-forms-1": ["careful", "care", "carefulness"],
+    "word-forms-2": ["danger", "dangerously", "endanger"],
+    "word-forms-3": ["decide", "decisive", "decisions"],
+    "word-forms-4": ["possibly", "possibility", "possible"],
+    "tag-questions-1": ["did it", "doesn't it", "wasn't it"],
+    "tag-questions-2": ["can't he", "can it", "does he"],
+    "exclamations-1": ["how", "what an", "how a"],
+    "exclamations-3": ["How high the mountain are", "How high the mountain does", "How a high mountain it is"],
+    "context-mix-1": ["was walking", "walked", "are walking"],
+    "context-mix-2": ["wait", "were waited", "have waited"],
+    "context-mix-4": ["will check", "are checked", "will be checking"]
+  };
   const topic = (id,title,level,rules,pairs,questions) => ({
     id,title,level,rules,examples:pairs.map(([en,zh])=>({en,zh})),
-    questions:questions.map((q,i)=>({...q,id:id+"-"+(i+1)}))
+    questions:questions.map((q,i)=>{
+      const questionId = id+"-"+(i+1);
+      if (q.type === "choice") return {...q,id:questionId};
+      const options = [...distractors[questionId]];
+      options.splice((i + id.length) % 4,0,q.answers[0]);
+      const prompt = q.prompt
+        .replace("，写完整问句。","。")
+        .replace(/（在 [^）]+ 中选择）/g,"");
+      return {...q,id:questionId,prompt,originalPrompt:q.prompt,type:"choice",options};
+    })
   });
   const B = "basic", A = "advanced";
   window.GRAMMAR_SOURCES = [
@@ -34,8 +101,8 @@
       ["I borrowed a map. The map showed three routes.","我借了一张地图。那张地图上画了三条路线。"]
     ],[
       c("It's ___ one-hour ferry ride from here.",["an","two","a","some"],"a","one 以 /w/ 的辅音音开头。one-hour 修饰 ride，泛指一次一小时的航程。"),
-      f("I found a postcard and a ticket in my bag. ___ ticket was for yesterday's show.（填冠词）","the","ticket 在前一句已经提到，这里指的是那张票。"),
-      f("We waited for ___ hour before the gates opened.（填冠词）","an","hour 的 h 不发音，开头是元音音。")
+      f("I found a postcard and a ticket in my bag. ___ ticket was for yesterday's show.（指前面提到的那张票）","the","ticket 在前一句已经提到，这里指的是那张票。"),
+      f("We waited for ___ hour before the gates opened.（填不定冠词）","an","hour 的 h 不发音，开头是元音音。")
     ]),
     topic("nouns","名词：单复数、不可数和所有格",B,[
       "可数名词复数通常加 -s/-es，也有 children、people 等不规则形式；information、advice、water 通常不可数。",
@@ -88,7 +155,7 @@
       ["We met at the station at eight on Sunday.","我们周日八点在车站见面。"],
       ["Walk along the river and go across the bridge.","沿着河走，再过桥。"]
     ],[
-      f("Let's meet ___ the morning of 12 May.（填时间介词）","on","the morning of 12 May 是具体某一天的早晨，所以用 on。"),
+      f("Let's meet ___ the morning of 12 May.（表达“在 5 月 12 日早上”）","on","the morning of 12 May 是具体某一天的早晨，所以用 on。"),
       c("The train went ___ the tunnel under the river.",["along","through","onto","over"],"through","列车从隧道内部穿过，用 through。"),
       f("The library is only a ten-minute walk, so let's go ___ foot.（填介词）","on","固定搭配 on foot，表示步行。")
     ]),
@@ -144,7 +211,7 @@
       ["The hill was steep, but we reached the top.","山坡很陡，但我们到了山顶。"]
     ],[
       c("Lina ran as fast as she could, ___ she still missed the bus.",["so","or","but","because"],"but","努力跑却还是错过，前后是转折。"),
-      f("We left early ___ the museum closed at four.（在 because / so 中选择）","because","四点闭馆是提前离开的原因，因此用 because。"),
+      f("We left early ___ the museum closed at four.（四点闭馆是提前离开的原因）","because","四点闭馆是提前离开的原因，因此用 because。"),
       r("Because it was raining, we stayed inside. 用 so 改写为一个句子。",["It was raining, so we stayed inside","It was raining so we stayed inside"],"先说原因 It was raining，再用 so 引出结果。")
     ]),
     topic("perfect","现在完成时 vs 一般过去时",A,[
