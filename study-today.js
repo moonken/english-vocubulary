@@ -280,7 +280,7 @@
       }).join("")+'</ul>'
       +'<p id="today-book-count" class="plan-book-span-preview" aria-live="polite">'+esc(bookSpanLabel(preview))+'</p>'
       +(current.length&&!continuous?'<p class="muted">之前选的词不连续。保存后，未学的课本词会换成这段。</p>':"")
-      +'<div class="plan-book-actions"><button class="button button-primary" type="submit">保存这段词</button>'+(!d.skipBook?action("skip-book","今天不背课本词"):"")+'</div></form></section>';
+      +'<div class="plan-book-actions"><button class="button button-primary" type="submit">保存这段词</button>'+'</div></form></section>';
   }
   function paintBookRange(form,hover=-1){
     const {first,last}=form.elements, start=Number(first.value), open=last.value==="", end=open?start:Number(last.value);
@@ -376,6 +376,19 @@
       +'<div class="today-word"><h3>'+esc(q.prompt)+'</h3>'+answers+'</div>'
       +(result?'<p class="today-feedback" role="status">'+esc(result)+'</p>'+action("grammar-retry","换一题再试"):"");
   }
+  function grammarRecap(d){
+    const {t,q}=exerciseState(d);
+    if(!t||!q)return '<h2 id="today-stage-title" tabindex="-1">今日语法</h2><p>没有可回看的题目。</p>'+action("resume","返回学习",true);
+    const hear=(text,label)=>action("audio",label,false,'data-text="'+esc(text)+'"');
+    return '<div class="today-grammar-recap"><span class="section-kicker">今日语法 · 已完成</span><h2 id="today-stage-title" tabindex="-1">'+esc(t.title)+'</h2>'
+      +'<section class="today-word"><h3>当天练习</h3><p>'+esc(q.prompt)+'</p>'
+      +(q.options?'<ul class="today-grammar-options">'+q.options.map(option=>'<li>'+esc(option)+'</li>').join("")+'</ul>':"")
+      +'<p class="today-feedback">参考答案： <b lang="en">'+esc(q.answers.join(" / "))+'</b></p><p>'+esc(q.explanation)+'</p>'
+      +'<div class="today-buttons">'+hear(q.answers[0],"听答案")+'</div></section>'
+      +'<details class="today-picker" open><summary>规则和例句</summary><ul>'+t.rules.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul>'
+      +t.examples.map(e=>'<div class="today-example"><p lang="en">'+esc(e.en)+'</p><small>'+esc(e.zh)+'</small>'+hear(e.en,"听例句")+'</div>').join("")+'</details>'+status
+      +'<div class="today-buttons">'+action("resume","返回学习",true)+'</div></div>';
+  }
   function followCard(d){
     const u=unitsBy.get(d.unit)||units[3];
     const follow=d.follow.unit===u.id?d.follow:{};
@@ -402,7 +415,7 @@
     const detail=kind==="video"?"看完试着说一句：这条讲了什么用法？":"看完挑一句你用得上的，跟读两遍。";
     return '<h2 id="today-stage-title" tabindex="-1">'+series.name+'</h2><div class="today-follow today-video"><span class="section-kicker">抖音 · 英语雪梨老师</span><h3>'+(saved.index>=series.total?'复习 · ':"")+'第 '+n+' 集'+(topic?' · '+esc(topic):"")+'</h3><p>'+esc(series.collection)+'</p>'
       +(!linked?'<p>打开合集后，在选集列表里点第 '+n+' 集。</p>':"")+'<p>'+detail+'</p><div class="today-buttons"><a class="button button-primary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+(linked?"去抖音看这一集":"打开抖音合集")+' ↗</a>'
-      +(already?action("resume","回到学习"):action("media-done","我看完了",false,'data-kind="'+kind+'"')+(saved.settled?action("resume","回到学习"):action("media-skip","今天先跳过",false,'data-kind="'+kind+'"')))+ '</div></div>';
+      +(already?action("resume","回到学习"):action("media-done","我看完了",false,'data-kind="'+kind+'"')+(saved.settled?action("resume","回到学习"):""))+ '</div></div>';
   }
   function mediaPlanLine(d,kind){
     const {series,saved,n,topic}=mediaEpisode(d,kind);
@@ -424,12 +437,8 @@
       <path d="M202 157v3m37-3v3m-25 4q7 9 14 0" />
     </g><path d="M317 103v-12m-6 6h12M123 82V68m-7 7h14" stroke="#ef855f" stroke-width="3" stroke-linecap="round"/>
     </svg>`;
-  function taskChoice(d,id,complete=false){
-    const off=skipped(d,id);
-    return '<label class="plan-task-choice"><input type="checkbox" data-task-choice="'+id+'" aria-label="'+esc("安排："+taskName(id))+'" '+(off?"":"checked ")+(complete&&!off?"disabled":"")+'><span>'+(off?"今日跳过":complete?"已完成":"今天做")+'</span></label>';
-  }
   function planLine(d,id,title,detail,control="",complete=false,result=""){
-    return '<li class="plan-route-line" data-plan-stage="'+id+'" data-off="'+skipped(d,id)+'"><span class="plan-route-dot" aria-hidden="true">'+icons[id]+'</span><div><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'+taskChoice(d,id,complete)+(control?'<div class="plan-route-control">'+control+'</div>':"")+result+'</li>';
+    return '<li class="plan-route-line" data-plan-stage="'+id+'" data-off="'+skipped(d,id)+'"><span class="plan-route-dot" aria-hidden="true">'+icons[id]+'</span><div><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'+(skipped(d,id)?'<span class="plan-task-state">已跳过</span>':complete?'<span class="plan-task-state is-done">已完成</span>':"")+(control?'<div class="plan-route-control">'+control+'</div>':"")+result+'</li>';
   }
   function routeCard(number,title,description,items,tone){
     return '<article class="plan-route-card" data-tone="'+tone+'"><header><span class="plan-route-index">'+number+'</span><div><h3>'+title+'</h3><p>'+description+'</p></div></header><ul>'+items+'</ul></article>';
@@ -441,7 +450,7 @@
     const visible=routeTasks(d,book),stages=visible.length;
     const finished=d.planned?visible.filter(x=>x==="quiz"?d.postQuiz?.complete:done(d,x)).length:0;
     const next=visible.find(x=>x==="quiz"?!d.postQuiz?.complete:pending(d,x));
-    const summary=!confirmed?"选好课本单元，就能挑今天想做的任务。":!stages?"今天想休息？也可以在下方选一站练一练。":d.planned?(next?"接着做："+taskName(next):"选好的任务做完了，可以收船啦。"):"勾选今天想做的任务，一站一站往前学。";
+    const summary=!confirmed?"先选课本单元，再开始今天的学习。":!stages?"今天的航线已走完，可以回学习页查看。":d.planned?(next?"接着做："+taskName(next):"选好的任务做完了，可以收船啦。"):"从词汇出发，一站一站学下去。";
     const hero='<header class="plan-hero">'+routeArt+'<div class="plan-hero-meta">'+go("dashboard","← 首页")+'<time datetime="'+dayKey()+'">'+esc(planDateFormat.format(new Date()))+'</time></div>'
       +'<div class="plan-hero-grid"><div><p class="plan-hero-tag">沪上英语港 · 每日航线</p><h2 id="today-stage-title" tabindex="-1">'+(!confirmed?"从课本单元开始":"今天去哪学？")+'</h2><p class="plan-hero-intro">'+summary+'</p>'
       +(confirmed?'<div class="plan-hero-actions">'+action("start",d.postQuiz?.complete&&!next?"看小测结果":!next?"查看今日进度":d.planned?"继续学习":"开始学习",true)+'<span>'+(d.planned?finished+' / '+stages+' 项已完成':stages+' 项学习任务')+'</span></div>':"")
@@ -449,15 +458,15 @@
     const changeGrammar='<details class="plan-inline-grammar"><summary>换语法点</summary><select aria-label="今天的语法点" id="today-grammar">'+grammar.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===t?.id?"selected":"")+'>'+esc(x.title)+'</option>').join("")+'</select></details>';
     const vocab=planLine(d,"review","复习旧词",d.review.length?d.review.length+" 个到期词"+(d.extraDue?"，还有 "+d.extraDue+" 个稍后复习":""):"今天没有到期词","",Boolean(d.review.length&&done(d,"review")))
       +planLine(d,"book","课本生词",book.length?book.length+" 个课本词"+(d.manualBook?"":" · "+preview(book)):d.skipBook?"今天跳过课本词":"本单元没有待背的课本词",action("open-book-picker","选课本词"),Boolean(d.book.length&&done(d,"book")),
-        (d.skipBook?'<div class="plan-book-restore">'+action("restore-book","恢复推荐课本词")+'</div>':"")+(d.manualBook&&book.length?'<ul id="today-book-result" class="plan-book-result" tabindex="-1" aria-label="已选课本词">'+book.map(w=>'<li lang="en">'+esc(w.word)+'</li>').join("")+'</ul>':""))
+        (d.manualBook&&book.length?'<ul id="today-book-result" class="plan-book-result" tabindex="-1" aria-label="已选课本词">'+book.map(w=>'<li lang="en">'+esc(w.word)+'</li>').join("")+'</ul>':""))
       +planLine(d,"teacher","老师布置的词",d.teacher.length?d.teacher.length+" 个作业词 · "+preview(d.teacher):"还没选作业词",teacherPicker(d.teacher.length?"改老师词":"选老师词"),Boolean(d.teacher.length&&done(d,"teacher")));
-    const practice=planLine(d,"grammar","一个语法点",t?.title||"今天的语法练习","",done(d,"grammar"),changeGrammar)
+    const practice=planLine(d,"grammar","一个语法点",t?.title||"今天的语法练习",done(d,"grammar")?action("recap-grammar","回看当天语法"):"",done(d,"grammar"),done(d,"grammar")?"":changeGrammar)
       +planLine(d,"appendix","附录小练习",appendixCardFor(d).title+" · 1 题","",done(d,"appendix"))
       +planLine(d,"sentence","每日两句",sentenceLesson(d)[0]+" · 说一句，写一句","",done(d,"sentence"))
       +planLine(d,"follow","课文跟读","第 "+u.reading[0]+" 页 · 跟读开头两句","",done(d,"follow"))
       +[...mediaKinds].map(kind=>mediaPlanLine(d,kind)).join("");
     const quiz=planLine(d,"quiz","今日小测",d.postQuiz?.complete?"已作答，可回看结果":"学完就测，看看哪里还不熟","",Boolean(d.postQuiz?.complete));
-    const overview=confirmed?'<section class="today-quick-preview plan-route" aria-label="今天的学习任务"><div class="plan-route-heading"><h2>今天怎么学</h2><span>取消勾选就跳过，随时可以加回来</span></div>'+(bookEditing?bookPicker(d):"")+'<div class="plan-route-grid">'
+    const overview=confirmed?'<section class="today-quick-preview plan-route" aria-label="今天的学习任务"><div class="plan-route-heading"><h2>今天怎么学</h2><span>按顺序学习，到每一站再决定要不要做</span></div>'+(bookEditing?bookPicker(d):"")+'<div class="plan-route-grid">'
       +routeCard("⚓","词汇码头","复习和新词",vocab,"green")+routeCard("✦","表达小岛","语法、说写、跟读",practice,"gold")+routeCard("⚑","灯塔小测","练完照一照",quiz,"purple")+'</div></section>':'<section class="plan-onboard plan-route" aria-label="今天怎么学"><h3>今天怎么学</h3><p>选好单元就能看到新词和练习。也可以先选老师布置的词。</p>'+teacherPicker(d.teacher.length?"改老师词":"选老师词")+'</section>';
     return '<section class="today-plan today-plan-v2">'+hero+overview+'</section>';
   }
@@ -615,11 +624,11 @@
     const pause=!checking&&!peek&&(inQuiz&&!d.postQuiz.complete||!all)?'<div class="today-stage-tools"><div class="today-stage-name"><span aria-hidden="true">'+icons[phase]+'</span><p class="today-stage-label">'+taskName(phase)+'</p></div>'+action("pause-stage","今天跳过",false,'data-stage="'+phase+'"')+'</div>':"";
     const last=d.lastResult;
     const feedback=!checking&&!inQuiz&&!peek&&last?'<p class="today-focus-feedback" role="status">'+(last.grammar?"语法答对了！":'<b lang="en">'+esc(last.word)+'</b> · '+(last.right?(last.self?"已标记认识":"答对了")+(last.due?"，下次复习 "+esc(last.due):""):"明天再复习"))+'</p>':"";
-    const peekContent=peek&&skipped(d,peek)?'<h2 id="today-stage-title" tabindex="-1">'+taskName(peek)+'</h2><p>今天先跳过了这项，进度还在。</p><div class="today-buttons">'+action("unpause-stage","加回今天",true,'data-stage="'+peek+'"')+action("resume","返回学习")+'</div>':mediaKinds.has(peek)?mediaCard(d,peek):peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+(wordsPhase.has(peek)?vocabTestButtons(d,peek):"")+'</div>':"";
+    const peekContent=peek&&skipped(d,peek)?'<h2 id="today-stage-title" tabindex="-1">'+taskName(peek)+'</h2><p>今天先跳过了这项，进度还在。</p><div class="today-buttons">'+action("unpause-stage","加回今天",true,'data-stage="'+peek+'"')+action("resume","返回学习")+'</div>':peek==="grammar"&&done(d,"grammar")?grammarRecap(d):mediaKinds.has(peek)?mediaCard(d,peek):peek?'<h2 id="today-stage-title" tabindex="-1">'+labels[peek]+'</h2><p>'+(wordsPhase.has(peek)&&!stageList(d,peek).length?"今天没有安排这一项。":"这项已经做完了。")+'</p><div class="today-buttons">'+action("resume",all?"回今日小测":"继续今天的学习",true)+(peek==="review"&&d.extraDue?action("more-review","再复习一小批"):"")+(wordsPhase.has(peek)?vocabTestButtons(d,peek):"")+'</div>':"";
     root.innerHTML=header+taskNavigation(d,phase);
     if(phase==="finish"){
       const finished=route.some(x=>x!=="quiz"&&done(d,x));
-      root.innerHTML+=vocabLauncher(d)+'<section class="panel study-main today-single today-dock">'+routeArt+'<h2 id="today-stage-title" tabindex="-1">'+(finished?"今天的学习到站啦":"今天先休息一下")+'</h2><p>跳过的内容没有算作学完，可以回计划加回来。</p><div class="today-buttons">'+go("dashboard","回首页")+action("edit","返回计划")+'</div></section>';
+      root.innerHTML+=vocabLauncher(d)+'<section class="panel study-main today-single today-dock">'+routeArt+'<h2 id="today-stage-title" tabindex="-1">'+(finished?"今天的学习到站啦":"今天先休息一下")+'</h2><p>跳过的内容不算学完，点上方的「已跳过」任务可以加回来。</p><div class="today-buttons">'+go("dashboard","回首页")+action("edit","返回计划")+'</div></section>';
       return;
     }
     if(checking){root.innerHTML+='<section class="panel study-main today-single">'+(vocab?vocabTestCard(d,vocab):vocabHub(d))+'</section>';return;}
@@ -697,6 +706,7 @@
     window.SHANGHAI_PHONICS_DECK?.stop();
     if(cmd==="edit"){d.editing=true;d.lastResult=null;d.vocabView=null;peek=null;}
     if(cmd==="resume")peek=null;
+    if(cmd==="recap-grammar"&&d.grammar.complete){d.editing=false;d.vocabView=null;peek="grammar";}
     if(cmd==="vocab-hub"){d.vocabView="hub";peek=null;}
     if(cmd==="vocab-exit"){d.vocabView=null;peek=null;}
     if(cmd==="vocab-test"||cmd==="vocab-redo"){openVocabTest(d,b.dataset.scope,b.dataset.mode,cmd==="vocab-redo");peek=null;}
@@ -729,15 +739,6 @@
       setSkipped(d,target,cmd==="pause-stage");
       if(cmd==="unpause-stage"&&order.includes(target)&&pending(d,target))d.phase=target;
       d.lastResult=null;peek=null;
-    }
-    if(cmd==="skip-book"||cmd==="restore-book"){
-      d.skipBook=cmd==="skip-book";
-      if(d.skipBook){d.book=d.book.filter(w=>known(d.checks,canon(w.word)));bookEditing=false;}
-      else {d.manualBook=false;setSkipped(d,"book",false);}
-      if(!d.skipBook&&d.planned){
-        const {u,next}=labelCourse(d);
-        addWords(d,u.rows.slice(next,next+3));
-      }
     }
     if(cmd==="quiz-answer"||cmd==="quiz-forgot")postQuizAnswer(d,cmd==="quiz-forgot"?"":d.postQuiz?.deck[d.postQuiz.index]?.options?.[Number(b.dataset.opt)]);
     if(cmd==="quiz-next"&&d.postQuiz?.responses[d.postQuiz.index]&&allLearned(d)){
@@ -778,20 +779,18 @@
         d.lastResult=null;
       }
     }
-    if((cmd==="media-done"||cmd==="media-skip")&&mediaKinds.has(b.dataset.kind)&&(d.phase===b.dataset.kind||peek===b.dataset.kind)){
+    if(cmd==="media-done"&&mediaKinds.has(b.dataset.kind)&&(d.phase===b.dataset.kind||peek===b.dataset.kind)){
       const kind=b.dataset.kind, clip=mediaState(d,kind);
-      if(cmd==="media-done"&&clip.settled!=="watched"){
+      if(clip.settled!=="watched"){
         clip.settled="watched";
         data.mediaCursor[kind]=Math.max(data.mediaCursor[kind]||0,clip.index+1);
       }
-      if(cmd==="media-skip"&&!clip.settled)clip.settled="skip";
       peek=null;d.lastResult=null;
     }
     if(cmd==="follow-done"){const position=root.querySelector("#today-position input")?.value.trim();d.follow={...d.follow,unit:d.unit,position,done:true};d.lastResult=null;}
     save();render();playIfWordChanged(previous);
-    if(cmd==="skip-book"||cmd==="restore-book")root.querySelector(".plan-route [data-today-action=open-book-picker]")?.focus();
     if(cmd==="recall")root.querySelector("#today-answer input")?.focus({preventScroll:true});
-    if(["start","edit","pause-stage","unpause-stage","familiar","unfamiliar","forgot","follow-done","media-done","media-skip","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next","vocab-hub","vocab-test","vocab-redo","vocab-exit","vocab-forgot","vocab-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
+    if(["start","edit","recap-grammar","pause-stage","unpause-stage","familiar","unfamiliar","forgot","follow-done","media-done","grammar-choice","appendix-answer","appendix-forgot","appendix-next","sentence-said","sentence-back","sentence-done","more-review","jump","resume","quiz-answer","quiz-forgot","quiz-next","vocab-hub","vocab-test","vocab-redo","vocab-exit","vocab-forgot","vocab-next"].includes(cmd)){window.scrollTo(0,0);(root.querySelector("#today-stage-title")||root.querySelector(".today-plan h2"))?.focus({preventScroll:true});}
   }
   root.addEventListener("click",handleClick);
   root.addEventListener("pointerover",e=>{
@@ -819,13 +818,6 @@
   });
   root.addEventListener("change",e=>{
     const el=e.target,d=today();
-    if(el.dataset.taskChoice){
-      const x=el.dataset.taskChoice;
-      setSkipped(d,x,!el.checked);
-      save();render();
-      root.querySelector('[data-task-choice="'+x+'"]')?.focus({preventScroll:true});
-      return;
-    }
     if(el.id==="today-unit"&&unitsBy.has(el.value)){
       data.preferredUnit=el.value;
       if(d.unit!==el.value){
