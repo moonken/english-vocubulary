@@ -183,7 +183,7 @@ with sync_playwright() as pw:
         date(15)
         p.reload()
         expect(p.locator("#today-unit")).to_have_value("6a-4")
-        expect(p.locator(".plan-route-line",has_text="老师布置的词")).to_contain_text("fly a kite、arrive")
+        expect(p.locator("#today-teacher-result li b")).to_have_text(["fly a kite","arrive"])
         expect(p.locator(".plan-route-line",has_text="附录小练习")).to_contain_text("代词")
         expect(p.locator(".plan-route-line",has_text="每日两句")).to_contain_text("运动前的提醒")
         expect(p.locator(".plan-route-line",has_text="每日一练")).to_contain_text("第 2 集")

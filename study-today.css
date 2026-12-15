@@ -290,3 +290,7 @@
 .letter-keys {display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:5px}
 .letter-key {min-height:42px;padding:3px;border-radius:8px;border:1px solid #bed5ec;background:#fff;color:#23446d;font-weight:700}
 .letter-key[data-letter-control=space],.letter-key[data-letter-control=hyphen],.letter-key[data-letter-control=apostrophe] {grid-column:span 2;font-size:12px}
+
+.plan-route-card .plan-teacher-result {max-height:none;overflow:visible}
+.plan-teacher-result b {font-weight:650}
+.plan-teacher-number {font-size:11px;color:#4a6659;font-variant-numeric:tabular-nums}

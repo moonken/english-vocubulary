@@ -49,7 +49,8 @@ with sync_playwright() as pw:
         p.reload()
         expect(homework.locator("li")).to_have_text(["116 baby","117 back"])
         p.locator("#task-home [data-nav=study-today]").click()
-        expect(p.locator(".plan-route")).to_contain_text("2 个作业词 · baby、back")
+        expect(p.locator(".plan-route")).to_contain_text("2 个作业词")
+        expect(p.locator("#today-teacher-result li")).to_have_text(["116 baby","117 back"])
         p.get_by_role("button",name="改老师词").click()
         expect(p.locator("#task-range-word")).to_have_value("116")
         expect(p.locator("#task-quick-result li")).to_have_count(2)
@@ -60,6 +61,7 @@ with sync_playwright() as pw:
         p.locator("#task-quick-result").get_by_role("button",name="回首页").click()
         expect(homework.locator("li")).to_have_text(["118 background","119 bad","120 bag"])
         p.locator("#task-home [data-nav=study-today]").click()
+        expect(p.locator("#today-teacher-result li")).to_have_text(["118 background","119 bad","120 bag"])
         expect(p.locator("#today-book-result li")).to_have_text(["date","ground","sports ground"])
         requests=[]
         p.route("https://dict.youdao.com/**",lambda route:(requests.append(route.request.url),route.abort()))
