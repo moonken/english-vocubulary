@@ -516,11 +516,13 @@
   const checkLabels={review:"复习",book:"课本词",teacher:"作业词",all:"三项合测"};
   const checkModes={listen:"听写",spell:"看中文拼写"};
   const directScope=(scope,mode)=>mode==="listen"&&(scope==="book"||scope==="teacher");
+  const ferryLetters=word=>word.replace(/\s*\([^)]*\)/g,"").normalize("NFKD").toLowerCase().replace(/[^a-z]/g,"");
+  const testRows=(rows,mode)=>unique(rows).filter(w=>mode!=="listen"||ferryLetters(w.word)).map(simple);
   function vocabPool(d,scope,mode="listen",direct=false){
-    if(direct&&directScope(scope,mode))return unique(stageList(d,scope)).map(simple);
+    if(direct&&directScope(scope,mode))return testRows(stageList(d,scope),mode);
     const phases=scope==="all"?[...wordsPhase]:wordsPhase.has(scope)?[scope]:[];
     if(!phases.length||phases.some(x=>pending(d,x)))return [];
-    return unique(phases.flatMap(x=>stageList(d,x))).filter(w=>known(d.checks,canon(w.word))&&(mode!=="spell"||w.meaning)).map(simple);
+    return testRows(phases.flatMap(x=>stageList(d,x)).filter(w=>known(d.checks,canon(w.word))&&(mode!=="spell"||w.meaning)),mode);
   }
   function testSignature(rows){return JSON.stringify(rows.map(w=>[w.word,w.meaning,w.alt]));}
   function vocabSession(d){
@@ -538,6 +540,29 @@
     if(redo||d.vocabTests[key]?.signature!==signature)d.vocabTests[key]={scope,mode,signature,rows,index:0,responses:[],complete:false};
     if(direct)d.vocabTests[key].direct=true;
     d.vocabView=key;
+  }
+  function launchFerryDictation(d){
+    const test=vocabSession(d), ferry=window.SHANGHAI_HARBOR;
+    if(!test||test.mode!=="listen"||test.complete||!ferry)return;
+    const pending=()=>test.rows.map((w,i)=>({...w,i,letters:ferryLetters(w.word)})).filter(w=>!test.responses[w.i]);
+    const rows=pending().slice(0,5);
+    if(!rows.length){test.complete=true;save();render();return;}
+    ferry.openAssigned(rows,{
+      dictation:true,
+      label:checkLabels[test.scope]+" · 夜航听写",
+      audio:(w,status)=>window.SHANGHAI_PHONICS_DECK?.play(w.word,status),
+      stop:()=>{window.SHANGHAI_DICTATION_LETTERS?.stop();window.SHANGHAI_PHONICS_DECK?.stop();},
+      solved:(w,independent)=>{
+        if(!test.responses[w.i])test.responses[w.i]={right:independent};
+        const todo=pending();
+        test.index=todo[0]?.i??test.rows.length-1;
+        test.complete=!todo.length;
+        save();
+      },
+      remaining:()=>pending().length,
+      next:()=>launchFerryDictation(d),
+      closed:()=>{render();root.querySelector("#today-stage-title")?.focus({preventScroll:true});}
+    });
   }
   function vocabTestButtons(d,scope){
     return Object.entries(checkModes).filter(([mode])=>vocabPool(d,scope,mode).length).map(([mode,label])=>{
@@ -572,11 +597,15 @@
         +(misses.length?'<ul class="today-quiz-misses">'+misses.map(w=>'<li><b lang="en">'+esc(w.word)+'</b><span>'+esc(w.meaning)+'</span></li>').join("")+'</ul>':"")
         +'<div class="today-buttons">'+action("vocab-redo","再测这一组",false,'data-scope="'+test.scope+'" data-mode="'+test.mode+'" data-direct="'+Boolean(test.direct)+'"')+'</div>'+back;
     }
+    if(test.mode==="listen"){
+      const answered=test.responses.filter(Boolean).length;
+      return head+'<p class="muted">夜航听写 · 已练 '+answered+' / '+test.rows.length+' 个词</p><p>听词后点字母拼写，也可以报字母。每趟最多练 5 个，没练完可以接着来。</p><div class="today-buttons">'+action("vocab-sail",answered?"继续夜航听写":"开始夜航听写",true)+'</div>'+back;
+    }
     const w=test.rows[test.index], result=test.responses[test.index];
     const sound=action("audio","听发音",false,'data-text="'+esc(w.word)+'"');
-    return head+'<p class="muted">第 '+(test.index+1)+' / '+test.rows.length+' 题</p><div class="today-word"><h3>'+esc(test.mode==="spell"?w.meaning:"听发音，写出英文")+'</h3>'
+    return head+'<p class="muted">第 '+(test.index+1)+' / '+test.rows.length+' 题</p><div class="today-word"><h3>'+esc(w.meaning)+'</h3>'
       +(result?'<p class="today-feedback" role="status">'+(result.right?"答对了！":"参考答案：")+' <b lang="en">'+esc(w.word)+'</b></p><div class="today-buttons">'+action("vocab-next",test.index+1<test.rows.length?"下一词":"看结果",true)+sound+'</div>'
-      :'<div class="today-buttons">'+(test.mode==="listen"?sound:"")+'</div><form id="today-vocab-answer" class="today-range" '+(test.mode==="listen"?'data-letter-dictation':'')+'><label>拼出英文<input name="answer" value="'+esc(test.draft||'')+'" lang="en" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="submit" class="button button-primary">检查</button>'+(test.mode==="listen"?window.SHANGHAI_DICTATION_LETTERS?.controls()||'':'')+'</form><div class="today-buttons">'+action("vocab-forgot","这题不会")+'</div>')+status+'</div>'+back;
+      :'<form id="today-vocab-answer" class="today-range"><label>拼出英文<input name="answer" value="'+esc(test.draft||'')+'" lang="en" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="submit" class="button button-primary">检查</button></form><div class="today-buttons">'+action("vocab-forgot","这题不会")+'</div>')+status+'</div>'+back;
   }
   function vocabLauncher(d){
     const ready=Object.keys(checkLabels).filter(scope=>vocabPool(d,scope).length);
@@ -768,6 +797,12 @@
     if(cmd==="vocab-exit"){d.vocabView=null;peek=null;}
     if(cmd==="vocab-direct"&&b.dataset.scope===d.phase){openVocabTest(d,d.phase,"listen",false,true);peek=null;}
     if(cmd==="vocab-test"||cmd==="vocab-redo"){openVocabTest(d,b.dataset.scope,b.dataset.mode,cmd==="vocab-redo",b.dataset.direct==="true");peek=null;}
+    if(cmd==="vocab-sail"||cmd==="vocab-direct"||((cmd==="vocab-test"||cmd==="vocab-redo")&&b.dataset.mode==="listen")){
+      save();render();
+      root.querySelector("#today-stage-title")?.focus({preventScroll:true});
+      launchFerryDictation(d);
+      return;
+    }
     if(cmd==="vocab-forgot")vocabTestAnswer(d,"");
     if(cmd==="vocab-next"){
       const test=vocabSession(d);

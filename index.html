@@ -8,12 +8,13 @@
   <meta name="description" content="沪上词境：基于 2027 上海初中英语考纲词汇手册的自然拼读背单词网站。">
   <title>沪上词境 · 上海中考词汇</title>
   <link rel="stylesheet" href="styles.css?v=20261214-legacy-plan-5">
-  <link rel="stylesheet" href="harbor.css?v=20261214-1">
+  <link rel="stylesheet" href="harbor.css?v=dictation-ferry-1">
   <link rel="stylesheet" href="word-task.css?v=home-words-1">
   <link rel="stylesheet" href="study-today.css?v=tablet-buttons-1">
   <link rel="stylesheet" href="textbook.css?v=4">
   <link rel="stylesheet" href="grammar.css?v=3">
   <link rel="stylesheet" href="harbor-world.css?v=2">
+  <link rel="stylesheet" href="site-local-reset.css?v=1">
 </head>
 <body>
   <!-- 全局加载遮罩：初始化与本地数据写入时显示。 -->
@@ -25,7 +26,7 @@
   <div class="app-shell">
     <!-- 桌面侧边栏：品牌、主导航与词源说明。 -->
     <aside class="sidebar">
-      <a class="brand" href="#dashboard" data-nav="dashboard" aria-label="返回学习总览">
+      <a class="brand" href="#dashboard" data-nav="dashboard" aria-label="返回学习总览" aria-keyshortcuts="Shift+Enter" aria-describedby="site-reset-help" title="在首页双击可管理本机缓存">
         <span class="brand-mark">沪</span>
         <span><strong>沪上词境</strong><small>WORDS IN CONTEXT</small></span>
       </a>
@@ -322,11 +323,13 @@
           <button type="button" id="harbor-word-audio" hidden>♪ 听这个词</button>
           <div id="harbor-slots" class="ferry-letters" aria-label="已拼字母"></div>
           <div id="harbor-tray" class="ferry-letters" aria-label="备选字母"></div>
+          <form id="harbor-voice" data-letter-dictation hidden></form>
           <p id="harbor-example" lang="en" hidden></p>
           <p id="harbor-message" role="status"></p>
           <div class="ferry-actions">
             <button id="harbor-hint" title="用提示后按重试计分"></button>
             <button id="harbor-undo"></button>
+            <button id="harbor-skip-word" type="button" hidden>这词不会</button>
             <button id="harbor-check" class="ferry-primary"></button>
           </div>
         </section>
@@ -357,10 +360,28 @@
   <script src="grammar.js?v=3"></script>
   <script src="word-task.js?v=home-full-words-1"></script>
   <script src="daily-sentences.js?v=1"></script>
-  <script src="dictation-letters.js?v=1"></script>
-  <script src="study-today.js?v=plan-teacher-list-1"></script>
+  <script src="dictation-letters.js?v=2"></script>
+  <script src="study-today.js?v=dictation-ferry-1"></script>
   <script src="app.js?v=20261214-legacy-plan-5"></script>
   <script src="harbor-art.js?v=20261213-2"></script>
-  <script src="harbor.js?v=20261214-1"></script>
+  <script src="harbor.js?v=dictation-ferry-1"></script>
+  <p id="site-reset-help" class="site-reset-sr">在学习总览，可双击此处或按 Shift 加回车管理本机缓存。</p>
+  <dialog id="site-local-reset" aria-labelledby="site-reset-title" aria-describedby="site-reset-text">
+    <div class="site-reset-sheet">
+      <p class="section-kicker" id="site-reset-step"></p>
+      <h2 id="site-reset-title">本机缓存管理</h2>
+      <p id="site-reset-text"></p>
+      <div class="site-reset-choices">
+        <button type="button" class="button button-primary" data-reset-action="cache">清理缓存，保留学习记录</button>
+        <button type="button" class="button button-ghost" data-reset-action="records">重置本机学习记录…</button>
+      </div>
+      <div class="site-reset-actions">
+        <button type="button" class="button button-ghost" data-reset-action="cancel" autofocus>取消</button>
+        <button type="button" class="button button-ghost" data-reset-action="back" hidden>返回上一步</button>
+        <button type="button" class="button button-primary" data-reset-action="confirm" hidden>确认</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="site-local-reset.js?v=1"></script>
 </body>
 </html>
