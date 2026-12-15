@@ -169,13 +169,22 @@
     if(data.dailyUnits[dailyId]?.day!==date())data.dailyUnits[dailyId]={day:date(),i:0,seen:{}};
     return data.dailyUnits[dailyId];
   }
+  function homeWordList(){
+    const rows=selected();
+    if(!rows.length)return "";
+    const limit=12, batch=activeBatch();
+    const list=items=>'<ul class="task-home-words">'+items.map(w=>'<li>'+(Number.isInteger(w.no)?'<span class="task-home-word-no">'+w.no+'</span> ':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>';
+    return '<section class="task-home-homework" aria-labelledby="task-home-homework-title">'
+      +'<div class="task-home-homework-title"><h2 id="task-home-homework-title">老师布置的词</h2><span>'+rows.length+' 个'+(batch&&printed(batch.source)?' · '+esc(printNames[batch.source.slice(6)]):"")+'</span></div>'
+      +list(rows.slice(0,limit))+(rows.length>limit?'<details><summary>展开剩余 '+(rows.length-limit)+' 个词</summary>'+list(rows.slice(limit))+'</details>':"")+'</section>';
+  }
   function renderHome(){
     syncBatch();
     const brief=window.SHANGHAI_STUDY_TODAY?.brief();
     const finished=brief?.started&&brief.done===brief.total;
     const label=finished?"看今天的结果":brief?.started?"继续今天的学习":"开始今天的学习";
     const copy=finished?"今天的小测做完了。明天接着学。":brief?.started?"下一步："+(brief.remaining||"继续学习"):"跟着上海五四制六年级课本，学词、练语法、跟读，最后做个小测。";
-    home.innerHTML='<div class="task-home-card task-home-daily"><div><h1>今日学习</h1><p>'+esc(copy)+'</p></div><button type="button" class="button button-primary" data-nav="study-today">'+label+'</button></div>';
+    home.innerHTML='<div class="task-home-card task-home-daily"><div><h1>今日学习</h1><p>'+esc(copy)+'</p></div><button type="button" class="button button-primary" data-nav="study-today">'+label+'</button>'+homeWordList()+'</div>';
   }
   function renderMini(){
     const d=miniState(), i=d.i, u=chosenUnit(),miniWords=u.words;
@@ -287,7 +296,7 @@
       +'<section class="panel task-panel" id="task-quick-result" tabindex="-1"><h2>已选词单'+(rows.length?' <span class="task-count">'+rows.length+' 个词</span>':'')+'</h2>'
       +(rows.length?'<ul class="task-quick-words">'+rows.map(w=>'<li>'+(w.no?'<span>'+w.no+'</span>':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>'
         +(batch?'<p class="muted">练完这组后，第二天自动接着背。</p>':''):'<p class="muted">保存后，选到的词会直接显示在这里。</p>')
-      +'<div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">回今日学习</button>'+btn("full-picker","更多选词方式")+'</div></section></div>';
+      +'<div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">回今日学习</button><button type="button" class="button button-ghost" data-nav="dashboard">回首页</button>'+btn("full-picker","更多选词方式")+'</div></section></div>';
     renderRange();
   }
   function catalogUI(){
@@ -304,7 +313,7 @@
       +'<button class="button button-primary" type="submit" data-replace="1">'+(data.selected.length?'换成这组词':'用这组词')+'</button>'
       +(data.selected.length&&!batch&&!byNo?'<button class="button button-ghost" type="submit">加到已选词</button>':'')+'</div></form></div>'
       +'<details class="task-insert"><summary>粘贴老师的词单</summary><form id="task-import"><label>每行一个单词或短语，也可写成「单词 | 中文」<textarea id="task-paste" rows="4" maxlength="12000" placeholder="warm up | 热身&#10;sports ground | 运动场"></textarea></label><p class="muted">如果有老师的整张表，可以按原顺序分批，下一天接着背。</p><div class="task-pick-line"><label>每批几个词<input id="task-import-size" type="number" min="1" max="100" value="'+(Number(data.size)||10)+'"></label><button type="submit" class="button button-ghost">加入我的词单</button><button type="submit" class="button button-ghost" data-ordered="1">用整张词表连续背</button></div></form></details>'
-      +'<p class="task-message" role="status">'+esc(notice)+'</p><button type="button" class="button button-ghost" data-nav="study-today">回今日学习</button></section>'
+      +'<p class="task-message" role="status">'+esc(notice)+'</p><button type="button" class="button button-ghost" data-nav="study-today">回今日学习</button><button type="button" class="button button-ghost" data-nav="dashboard">回首页</button></section>'
       +'<section class="panel task-panel"><div id="task-selected">'+selectionBox()+'</div><p class="task-audio-status muted" role="status"></p><div id="task-selection-status" class="muted" aria-live="polite"></div></section>'
       +'<section class="panel task-panel task-library"><h3>找起点</h3><label class="task-single-search">找单词<input type="search" id="task-filter" value="'+esc(filter)+'" placeholder="'+(byNo?'搜编号、英文或中文':'搜英文或中文')+'"></label>'
       +'<details class="task-letter-picker" '+(letter?"open":"")+'><summary>按首字母浏览</summary><div id="task-letter" class="task-letter" role="group" aria-label="按字母筛选"></div></details><div id="task-result"></div></section></div>';

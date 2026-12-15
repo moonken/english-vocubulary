@@ -1,0 +1,109 @@
+/* A shared illustrated harbor shell. Teaching content and the Night Ferry canvas stay readable. */
+:root {
+  --ink:#253959;
+  --muted:#52677c;
+  --paper:#f7f9fb;
+  --line:#d2e1ed;
+  --shadow:0 4px 0 #e1ebf2;
+  --radius:21px;
+  --world-blue:#245781;
+  --world-navy:#213e63;
+  --world-sun:#ffdb76;
+}
+body {
+  background:radial-gradient(ellipse at 80% 0,#e8f6ff 0,transparent 40rem),var(--paper);
+}
+.sidebar {
+  background:linear-gradient(160deg,#24486d 8%,#24496a 50%,#205667);
+}
+.brand-mark,.loading-mark {
+  background:var(--world-sun);color:#263e60;border:1px solid #e5b950;
+  border-radius:13px;box-shadow:0 3px 0 #1a334c80;
+}
+.brand small,.source-card p {color:#d1e2ef}
+.sidebar-footer {color:#c9dcea}
+.source-card {border-color:#a0cce888;background:#ffffff13}
+.source-label {color:#ffe089}
+.nav-item {color:#e6eff7}
+.nav-item:hover {background:#ffffff20}
+.nav-item.active {color:#292f40;background:#ffe39b}
+.nav-icon {
+  display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;
+  background:#ffffff20;color:inherit;font-weight:800;line-height:1;
+}
+.nav-item.active .nav-icon {background:#f5c957}
+.nav-item.active .nav-count {background:#c18b3326}
+.topbar {border-color:#ccdeeb}
+.breadcrumb strong,.today-label {color:var(--world-navy)}
+.loading-mask {background:#25486e}
+.loading-mask p {color:#f1f7fc}
+.view:not(.today-focus) > .page-heading {
+  position:relative;isolation:isolate;padding:clamp(13px,2.5vw,24px);
+  border:1px solid #bcd9ef;border-radius:20px;background:#eaf6ff;
+  box-shadow:0 3px 0 #d7e8f5;color:var(--world-navy);
+}
+.view:not(.today-focus) > .page-heading::after {
+  content:"";position:absolute;z-index:-1;inset:0 7px 0 auto;width:min(32%,205px);
+  border-radius:inherit;opacity:.26;background:url("assets/harbor-sticker.svg") right bottom/contain no-repeat;pointer-events:none;
+}
+.view > .page-heading p {max-width:58ch;color:#344e67;line-height:1.6}
+.view > .page-heading .section-kicker {color:#426886}
+#view-grammar > .page-heading {background:#f0ebfc;border-color:#dacced;box-shadow:0 3px 0 #e6dcf3}
+#view-wordbook > .page-heading {background:#fff1d9;border-color:#eedbb7;box-shadow:0 3px 0 #f3e7d3}
+#view-textbook > .page-heading,#view-assignment > .page-heading {background:#e8f7ef;border-color:#c5e3d2;box-shadow:0 3px 0 #dceee4}
+#view-appendix > .page-heading {background:#ffefeb;border-color:#efcfc6;box-shadow:0 3px 0 #f2e1dc}
+.view > .page-heading h1 {font-size:clamp(25px,3vw,34px)}
+.app-shell .button-primary {background:var(--world-blue);border-color:var(--world-navy);box-shadow:0 2px 0 #193c61;color:white}
+.app-shell .button-primary:hover {background:#1e486c}
+.app-shell .button-ghost {border-color:#c9deeb}
+.app-shell .button:not(:disabled):active {transform:translateY(1px);box-shadow:none}
+.app-shell :is(a,button,input,textarea,select,summary):focus-visible {outline:3px solid #236eab;outline-offset:2px}
+.app-shell .button-primary:focus-visible {outline-offset:4px}
+.task-home-card.task-home-daily {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
+  border-color:#b7ddf0;background:linear-gradient(112deg,#effaff,#d8f0fd);box-shadow:0 5px 0 #cde7f3;color:var(--world-navy);
+}
+.task-home-daily::after {
+  content:"";position:absolute;z-index:-1;inset:2px 15% auto auto;height:138px;width:min(25%,225px);
+  background:url("assets/harbor-sticker.svg") right center/contain no-repeat;pointer-events:none;
+}
+.task-home-daily > div:first-child {max-width:67%}
+.task-home-card.task-home-daily p {color:#365572}
+.task-home-daily > .button-primary,.app-shell .plan-hero-actions .button-primary {
+  color:#352e1a;background:var(--world-sun);border-color:#bf8d3f;box-shadow:0 3px 0 #d5a449;
+}
+.task-home-daily > .button-primary:hover,.app-shell .plan-hero-actions .button-primary:hover {background:#ffe7a0}
+.task-home-homework {border-color:#b8d9eb}
+.task-home-homework-title,.task-home-homework-title span,.task-home-word-no,.task-home-homework summary {color:#355777}
+.task-home-words li {border-color:#bedaea;color:#29456a}
+.stat-card {border-radius:16px;background:#fff7e4;border-color:#efdcb6;box-shadow:0 3px 0 #eee4d1}
+.stat-card:nth-child(2) {background:#eaf6f0;border-color:#c6e3d4;box-shadow:0 3px 0 #dcebe2}
+.stat-card:nth-child(3) {background:#eaf5ff;border-color:#c6dfef;box-shadow:0 3px 0 #dceaf6}
+.stat-card:nth-child(4) {background:#f3eefd;border-color:#ddcff0;box-shadow:0 3px 0 #e8e1f4}
+.stat-card small {color:#536276}
+.reward-panel {border:1px solid #ecd6a3;background:#fff1ce;color:#65461f}
+.home-special-tools .button {background:#eef8ff}
+.home-special-tools .button[data-nav=grammar] {background:#f2ecff}
+.home-special-tools .button#harbor-launch {background:#ffedd8;color:#65411e}
+.chapter-card.available {background:linear-gradient(145deg,#fff 40%,#e9f6ff);border-color:#c3dfef}
+.chapter-letter {background:#def1fd;color:#294f79}
+.gr-index,.tb-catalog,.task-panel,.wordbook-toolbar,.plan-form {border-color:#c9deed}
+#view-grammar {--gr-line:#dfd5ed;--gr-tint:#f1ebfb}
+.gr-example,.gr-examples>div {border-left-color:#c5a9e6;background:#faf6ff}
+.tb-words li {border-color:#cbe2d8;background:#fcfefa}
+#view-appendix .panel {border-color:#e6d4c9}
+.wordbook-grid > .panel {border-color:#e0d4ed}
+@media(max-width:900px){
+  .nav-icon {width:22px;height:22px;border-radius:7px}
+}
+@media(max-width:600px){
+  .task-home-daily::after {inset:2px 5% auto auto;height:92px;width:30%;opacity:.8}
+  .task-home-daily > div:first-child {max-width:67%}
+  .view:not(.today-focus) > .page-heading::after {width:36%;opacity:.18}
+  .view > .page-heading {gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  html {scroll-behavior:auto}
+  .app-shell .view,.loading-mark {animation:none}
+  .app-shell .button {transition:none}
+}
