@@ -212,7 +212,11 @@
     }
     sentenceState(d);
     const ass=lesson();
-    if(!d.planned||d.editing)d.teacher=unique([...(d.carryTeacher||[]),...ass.words]);
+    const rowId=w=>w.bookRef||canon(w.word);
+    const queued=ass.queuedToday&&d.teacher.length&&done(d,"teacher")&&
+      (ass.words.length!==d.teacher.length||ass.words.some(w=>!d.teacher.some(v=>rowId(v)===rowId(w))));
+    d.nextTeacher=queued?ass.words:[];
+    if((!d.planned||d.editing)&&!queued)d.teacher=unique([...(d.carryTeacher||[]),...ass.words]);
     d.teacherCount=ass.count;
     for(const w of ass.words){
       const k=canon(w.word);
@@ -491,7 +495,8 @@
       +planLine(d,"book","课本生词",book.length?book.length+" 个课本词"+(d.manualBook?"":" · "+preview(book)):d.skipBook?"今天跳过课本词":"本单元没有待背的课本词",action("open-book-picker","选课本词"),Boolean(d.book.length&&done(d,"book")),
         (d.manualBook&&book.length?'<ul id="today-book-result" class="plan-book-result" tabindex="-1" aria-label="已选课本词">'+book.map(w=>'<li lang="en">'+esc(w.word)+'</li>').join("")+'</ul>':""))
       +planLine(d,"teacher","老师布置的词",d.teacher.length?d.teacher.length+" 个作业词":"还没选作业词",teacherPicker(d.teacher.length?"改老师词":"选老师词"),Boolean(d.teacher.length&&done(d,"teacher")),
-        d.teacher.length?'<ul id="today-teacher-result" class="plan-book-result plan-teacher-result" aria-label="已选老师词">'+d.teacher.map(w=>'<li>'+(Number.isInteger(w.no)?'<span class="plan-teacher-number">'+w.no+'</span> ':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>':"");
+        (d.teacher.length?'<ul id="today-teacher-result" class="plan-book-result plan-teacher-result" aria-label="已选老师词">'+d.teacher.map(w=>'<li>'+(Number.isInteger(w.no)?'<span class="plan-teacher-number">'+w.no+'</span> ':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>':"")
+        + (d.nextTeacher?.length?'<p class="muted">下一组已备好：'+esc(d.nextTeacher[0].no?d.nextTeacher[0].no+"–"+d.nextTeacher.at(-1).no:preview(d.nextTeacher))+'（'+d.nextTeacher.length+' 个）</p>'+action("teacher-next-group","练下一组"):""));
     const practice=planLine(d,"grammar","一个语法点",t?.title||"今天的语法练习",done(d,"grammar")?action("recap-grammar","回看当天语法"):"",done(d,"grammar"),done(d,"grammar")?"":changeGrammar)
       +planLine(d,"appendix","附录小练习",appendixCardFor(d).title+" · 1 题","",done(d,"appendix"))
       +planLine(d,"sentence","每日两句",sentenceLesson(d)[0]+" · 拼两句，再跟读","",done(d,"sentence"))
@@ -553,7 +558,13 @@
       audio:(w,status)=>window.SHANGHAI_PHONICS_DECK?.play(w.word,status),
       stop:()=>{window.SHANGHAI_DICTATION_LETTERS?.stop();window.SHANGHAI_PHONICS_DECK?.stop();},
       solved:(w,independent)=>{
-        if(!test.responses[w.i])test.responses[w.i]={right:independent};
+        if(!test.responses[w.i]){
+          test.responses[w.i]={right:independent};
+          if(test.scope==="teacher"){
+            if(!known(d.checks,canon(w.word)))recordRecall(d,w,independent,true);
+            else window.SHANGHAI_WORD_TASK?.dailyPractice?.(w,independent);
+          }
+        }
         const todo=pending();
         test.index=todo[0]?.i??test.rows.length-1;
         test.complete=!todo.length;
@@ -599,7 +610,7 @@
     }
     if(test.mode==="listen"){
       const answered=test.responses.filter(Boolean).length;
-      return head+'<p class="muted">夜航听写 · 已练 '+answered+' / '+test.rows.length+' 个词</p><p>看中文词义、听发音，再点选或报出字母。整组一次练完，中途退出也可以继续。</p><div class="today-buttons">'+action("vocab-sail",answered?"继续夜航听写":"开始夜航听写",true)+'</div>'+back;
+      return head+'<p class="muted">夜航听写 · 已练 '+answered+' / '+test.rows.length+' 个词</p><p>看中文词义、听发音，再用键盘拼写，也可以报字母。拼对后会读一遍并自动进入下一词。整组一次练完，中途可以退出续练。</p><div class="today-buttons">'+action("vocab-sail",answered?"继续夜航听写":"开始夜航听写",true)+'</div>'+back;
     }
     const w=test.rows[test.index], result=test.responses[test.index];
     const sound=action("audio","听发音",false,'data-text="'+esc(w.word)+'"');
@@ -785,6 +796,11 @@
     window.SHANGHAI_PHONICS_DECK?.stop();
     if(cmd==="edit"){d.editing=true;d.lastResult=null;d.vocabView=null;peek=null;}
     if(cmd==="resume")peek=null;
+    if(cmd==="teacher-next-group"&&d.nextTeacher?.length){
+      d.teacher=unique(d.nextTeacher);d.nextTeacher=[];d.carryTeacher=[];
+      d.planned=true;d.editing=false;d.lastActive=true;d.phase="teacher";d.vocabView=null;d.quizOpen=false;d.lastResult=null;d.candidate=null;peek=null;
+      setSkipped(d,"teacher",false);
+    }
     if(cmd==="open-quiz"){
       if(!hasUnit(d))return;
       if(!d.planned)addWords(d,suggestedWords(d));

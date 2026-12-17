@@ -69,11 +69,18 @@
     const index=list.findIndex(w=>rowKey(w)===b.end);
     return index<0?[]:list.slice(index+1,index+1+b.size);
   }
+  const dictionaryBatch=b=>Boolean(b&&(printed(b.source)||b.source==="exam"));
   function syncBatch(){
     const b=activeBatch();
-    if(!b?.finishedDay||b.finishedDay===date())return;
+    if(!b?.finishedDay||(!dictionaryBatch(b)&&b.finishedDay===date()))return;
     const next=nextBatch(b);
-    if(next.length){startBatch(b.source,next,b.size);notice="接着背：从 "+rowLabel(next[0])+" 开始，今天 "+next.length+" 个词。";}
+    if(next.length){
+      startBatch(b.source,next,b.size);
+      if(dictionaryBatch(b)&&b.finishedDay===date()){
+        data.batch.queuedDay=b.finishedDay;save();
+      }
+      notice="接着背：从 "+rowLabel(next[0])+" 开始，这组 "+next.length+" 个词。";
+    }
   }
   const btn = (a,label,primary=false,off=false) => '<button type="button" class="button '+(primary?"button-primary":"button-ghost")+'" data-task="'+a+'" '+(off?"disabled":"")+'>'+label+'</button>';
   const sound = (k,label="听发音")=>'<button type="button" class="button button-ghost task-audio" data-task-audio="'+esc(k)+'">♪ '+label+'</button>';
@@ -295,7 +302,7 @@
       +'<button class="button button-primary" type="submit" data-replace="1">'+(rows.length?'更新老师词单':'保存老师词单')+'</button></form><p class="task-message" role="status">'+esc(notice)+'</p></section>'
       +'<section class="panel task-panel" id="task-quick-result" tabindex="-1"><h2>已选词单'+(rows.length?' <span class="task-count">'+rows.length+' 个词</span>':'')+'</h2>'
       +(rows.length?'<ul class="task-quick-words">'+rows.map(w=>'<li>'+(w.no?'<span>'+w.no+'</span>':"")+'<b lang="en">'+esc(w.word)+'</b></li>').join("")+'</ul>'
-        +(batch?'<p class="muted">练完这组后，第二天自动接着背。</p>':''):'<p class="muted">保存后，选到的词会直接显示在这里。</p>')
+        +(batch?'<p class="muted">'+(dictionaryBatch(batch)?'练完这组后，自动备好下一组。':'练完这组后，第二天自动接着背。')+'</p>':''):'<p class="muted">保存后，选到的词会直接显示在这里。</p>')
       +'<div class="task-actions"><button type="button" class="button button-primary" data-nav="study-today">回今日学习</button><button type="button" class="button button-ghost" data-nav="dashboard">回首页</button>'+btn("full-picker","更多选词方式")+'</div></section></div>';
     renderRange();
   }
@@ -363,8 +370,9 @@
     notice="";quickMode=quickRequested;quickRequested=false;
     if(quickMode){
       syncBatch();
-      catalog="print:u1";
-      rangeStart=activeBatch()?.source===catalog?String(selected()[0]?.no||""):"";
+      const source=activeBatch()?.source;
+      catalog=source==="print:u1p"?"print:u1p":"print:u1";
+      rangeStart=source===catalog?String(selected()[0]?.no||""):"";
     }else catalog=Object.hasOwn(catalogues,data.catalog)?data.catalog:"book";
     catalogUI();
   }
@@ -501,7 +509,7 @@
     const marks=today();
     const words=selected().map(w=>({...w,proof:knownMark(marks,rowKey(w))}));
     const count=activeBatch()?.size||words.length||null;
-    return {words,count,unit:dailyId};
+    return {words,count,unit:dailyId,queuedToday:activeBatch()?.queuedDay===date()};
   }
   function knownMark(marks,k){return Object.hasOwn(marks,k)?marks[k]:null;}
   function dailyPractice(word,right,method){
