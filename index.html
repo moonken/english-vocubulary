@@ -8,7 +8,7 @@
   <meta name="description" content="沪上词境：基于 2027 上海初中英语考纲词汇手册的自然拼读背单词网站。">
   <title>沪上词境 · 上海中考词汇</title>
   <link rel="stylesheet" href="styles.css?v=20261214-legacy-plan-5">
-  <link rel="stylesheet" href="harbor.css?v=dictation-ferry-1">
+  <link rel="stylesheet" href="harbor.css?v=keyboard-dictation-1">
   <link rel="stylesheet" href="word-task.css?v=home-words-1">
   <link rel="stylesheet" href="study-today.css?v=tablet-buttons-1">
   <link rel="stylesheet" href="textbook.css?v=4">
@@ -323,7 +323,11 @@
           <button type="button" id="harbor-word-audio" hidden>♪ 听这个词</button>
           <div id="harbor-slots" class="ferry-letters" aria-label="已拼字母"></div>
           <div id="harbor-tray" class="ferry-letters" aria-label="备选字母"></div>
-          <form id="harbor-voice" data-letter-dictation hidden></form>
+          <form id="harbor-voice" data-letter-dictation hidden>
+            <label class="ferry-input-label" for="harbor-answer">用键盘拼写</label>
+            <input id="harbor-answer" name="answer" type="text" lang="en" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" placeholder="输入英文拼写">
+            <div id="harbor-voice-controls"></div>
+          </form>
           <p id="harbor-example" lang="en" hidden></p>
           <p id="harbor-message" role="status"></p>
           <div class="ferry-actions">
@@ -358,13 +362,13 @@
   <script src="grammar-audio.js?v=1"></script>
   <script src="grammar-interactive.js?v=2"></script>
   <script src="grammar.js?v=3"></script>
-  <script src="word-task.js?v=home-full-words-1"></script>
+  <script src="word-task.js?v=teacher-auto-next-1"></script>
   <script src="daily-sentences.js?v=1"></script>
   <script src="dictation-letters.js?v=2"></script>
-  <script src="study-today.js?v=whole-group-dictation-2"></script>
+  <script src="study-today.js?v=keyboard-dictation-1"></script>
   <script src="app.js?v=20261214-legacy-plan-5"></script>
   <script src="harbor-art.js?v=20261213-2"></script>
-  <script src="harbor.js?v=whole-group-dictation-2"></script>
+  <script src="harbor.js?v=keyboard-dictation-1"></script>
   <p id="site-reset-help" class="site-reset-sr">在学习总览，可双击此处或按 Shift 加回车管理本机缓存。</p>
   <dialog id="site-local-reset" aria-labelledby="site-reset-title" aria-describedby="site-reset-text">
     <div class="site-reset-sheet">

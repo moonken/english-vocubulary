@@ -137,7 +137,13 @@ body.harbor-open { overflow:hidden }
 #harbor.ferry-assigned .ferry-score {visibility:hidden}
 
 #harbor-skip-word[hidden],#harbor-voice[hidden] {display:none}
-#harbor.ferry-dictation #harbor-voice {display:grid;justify-items:center;gap:3px;margin:9px auto 0}
+#harbor.ferry-dictation #harbor-voice:not([hidden]) {display:grid;justify-items:center;gap:5px;margin:10px auto 0}
+#harbor.ferry-dictation :is(#harbor-tray,#harbor-slots,#harbor-hint,#harbor-undo) {display:none}
+#harbor-answer { box-sizing:border-box;width:min(100%,400px);min-height:48px;padding:9px 14px;border:2px solid #8eb8d9;border-radius:13px;background:#142a45;color:#f6faff;font:600 22px/1.25 system-ui,sans-serif;text-align:center;letter-spacing:.04em }
+#harbor-answer::placeholder {font-size:16px;color:#bfd5e8}
+#harbor-answer:focus-visible {outline:2px solid #ffd996;outline-offset:2px}
+#harbor-answer[aria-invalid="true"] {border-color:#ffb183}
+#harbor-voice-controls:empty {display:none}
 #harbor.ferry-dictation #harbor-voice .letter-dictation-help,
 #harbor.ferry-dictation #harbor-voice .letter-dictation-status {color:#c7dcee}
 #harbor.ferry-dictation #harbor-voice .button {min-height:36px;padding:4px 9px;background:#233e60;color:#e8f4ff;border:1px solid #81acc6}
