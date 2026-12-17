@@ -378,10 +378,10 @@
       +list("常用词组",entry?.phrases,"phrase")+list("词形拓展",entry?.forms,"form");
     return info?'<aside class="study-rail today-notes" aria-label="用法笔记"><h2 class="study-rail-title">用法笔记</h2>'+info+'</aside>':"";
   }
-  function studyWord(d){
-    const w=focusWord(d);
+  function studyWord(d,preview=null){
+    const w=preview||focusWord(d);
     if(!w)return "";
-    const norm=canon(w.word),question=d.phase==="review"||known(d.seen,norm)?.recall;
+    const norm=canon(w.word),question=!preview&&(d.phase==="review"||known(d.seen,norm)?.recall);
     const entry=detailFor(w);
     const colorIpa=ipa=>[...ipa].map(c=>'<span data-kind="'+(/[aeiouæɑəɒɔʊʌɜɛɪː]/.test(c)?"v":/[ˈˌ()]/.test(c)?"punct":"c")+'">'+esc(c)+'</span>').join("");
     if(question)return '<section class="study-main panel today-single"><p class="card-number">先回想，再检查</p><h2 id="today-stage-title" tabindex="-1">'+esc(w.meaning||"听发音，写出英文")+'</h2>'
@@ -393,12 +393,12 @@
     const split=groups.some(g=>g.parts?.length);
     const [n,total]=count(d,d.phase);
     const note=usage(entry);
-    return '<div class="study-card-layout today-card-layout '+(!note?"today-one-col":"")+'"><section class="study-main panel" aria-label="单词与拼读"><div class="card-topline"><span class="card-number" id="today-stage-title" tabindex="-1">'+labels[d.phase]+' · 第 '+(n+1)+' / '+total+' 词</span><span class="card-stars">'+("★".repeat(entry?.stars||0))+'</span></div>'
+    return '<div class="study-card-layout today-card-layout '+(!note?"today-one-col":"")+'"><section class="study-main panel" aria-label="单词与拼读"><div class="card-topline"><span class="card-number" id="today-stage-title" tabindex="-1">'+labels[d.phase]+(preview?' · 回看单词':' · 第 '+(n+1)+' / '+total+' 词')+'</span><span class="card-stars">'+("★".repeat(entry?.stars||0))+'</span></div>'
       +'<div class="phonics-studio"><div class="phonics-keys" aria-label="拼读颜色图例"><span data-key="v">元音</span><span data-key="c">辅音</span><span data-key="silent">不发音</span></div><div class="phonics-board today-phonics'+(phrase?" today-phonics-phrase":"")+'" lang="en" aria-label="'+esc(w.word)+'" style="--glyphs:'+Math.max(7,w.word.length+1)+'">'+markup+'</div>'
       +'<div class="phonics-cue"><div><p class="phonics-phase">试着自己读</p><p class="phonics-caption">'+(split?"听一遍，再试着自己读。":"先听整词，再试着读。")+'</p></div>'+action("speak","听整词",true)+'</div>'+status+'</div>'
       +'<div class="meaning-line"><span class="pos">'+esc(entry?.pos)+'</span><strong>'+esc(w.meaning||entry?.meaning||"")+'</strong></div>'
-      +'<div class="card-actions today-grade" role="group" aria-label="标记这个词的掌握情况"><button type="button" data-today-action="unfamiliar" class="grade-button unknown"><strong>还不熟</strong><span>早点复习</span></button><button type="button" data-today-action="familiar" class="grade-button known"><strong>认识了</strong><span>晚些复习</span></button></div>'
-      +'<button type="button" class="today-recall-link" data-today-action="recall">想测一下？遮住试写</button></section>'+note+'</div>';
+      +(preview?'<div class="today-buttons">'+action("close-word-preview","返回当前任务",true)+'</div>':'<div class="card-actions today-grade" role="group" aria-label="标记这个词的掌握情况"><button type="button" data-today-action="unfamiliar" class="grade-button unknown"><strong>还不熟</strong><span>早点复习</span></button><button type="button" data-today-action="familiar" class="grade-button known"><strong>认识了</strong><span>晚些复习</span></button></div>'
+      +'<button type="button" class="today-recall-link" data-today-action="recall">想测一下？遮住试写</button>')+'</section>'+note+'</div>';
   }
   function grammarCard(d){
     const {t,q}=exerciseState(d);
@@ -508,7 +508,7 @@
     return '<section class="today-plan today-plan-v2">'+hero+overview+'</section>';
   }
   const navLabels={review:"复习",book:"课本",teacher:"作业",grammar:"语法",appendix:"附录",sentence:"两句",follow:"跟读",video:"视频",speaking:"口语",quiz:"小测"};
-  let peek=null;
+  let peek=null, wordPreview=null;
   const allLearned=d=>!order.some(x=>pending(d,x));
   function taskNavigation(d,phase){
     return '<nav class="today-task-nav" aria-label="学习任务">'+taskOrder.map(x=>{
@@ -671,16 +671,17 @@
     const normal=text=>q.allowSpaces?canon(text).replace(/-/g," "):canon(text);
     z.responses[z.index]={right:q.answers.some(x=>normal(x)===normal(input))};
   }
-  function wordGroupNavigation(d,current){
-    if(!current||!wordsPhase.has(d.phase))return "";
-    const words=stageList(d,d.phase), key=canon(current.word), [completed,total]=count(d,d.phase);
-    const concealed=d.phase==="review"||Boolean(known(d.seen,key)?.recall);
-    return '<nav class="today-group-nav" aria-label="'+labels[d.phase]+'：本组单词"><div class="today-group-head"><strong>本组单词</strong><span>已练 '+completed+' / '+total+'</span></div>'
+  function wordGroupNavigation(d,phase,current){
+    if(!wordsPhase.has(phase)||!stageList(d,phase).length)return "";
+    const words=stageList(d,phase), key=current?canon(current.word):null, [completed,total]=count(d,phase);
+    return '<nav class="today-group-nav" aria-label="'+labels[phase]+'：本组单词"><div class="today-group-head"><strong>本组单词</strong><span>已练 '+completed+' / '+total+'</span></div>'
       +'<div class="today-group-track">'+words.map((w,i)=>{
-        const k=canon(w.word), active=k===key, finished=Boolean(known(d.checks,k));
+        const k=canon(w.word), active=k===key, result=known(d.checks,k);
+        const concealed=!result&&(phase==="review"||Boolean(known(d.seen,key)?.recall));
         const label=concealed?"第 "+(i+1)+" 词":w.word;
-        return action("choose-word",'<span '+(concealed?"":'lang="en"')+'>'+esc(label)+'</span>'+(finished?'<span aria-hidden="true">✓</span>':""),false,
-          'data-index="'+i+'" data-word-state="'+(active?"current":finished?"done":"pending")+'" aria-label="'+esc(label+(finished?"，已练":""))+'" '+(active?'aria-current="step" ':'')+(finished?"disabled":""));
+        const gradeLabel=result?(result.right?"认识了":"待复习"):"";
+        return action("choose-word",'<span '+(concealed?"":'lang="en"')+'>'+esc(label)+'</span>'+(result?'<span class="today-word-grade" data-grade="'+(result.right?"known":"review")+'">'+(result.right?"✓ 认识了":"待复习")+'</span>':""),false,
+          'data-index="'+i+'" data-word-state="'+(active?"current":result?"done":"pending")+'" aria-label="'+esc(label+(gradeLabel?"，"+gradeLabel:""))+'" '+(active?'aria-current="step" ':''));
       }).join("")+'</div></nav>';
   }
   function positionCurrentWord(){
@@ -701,7 +702,9 @@
     const all=allLearned(d), z=(all||d.quizOpen)&&quizNeeded(d)?createPostQuiz(d):null;
     const phase=checking?"vocab":peek||(z&&(d.quizOpen||z.deck.length)?"quiz":all?"finish":d.phase),inQuiz=phase==="quiz"&&!peek;
     const w=!checking&&!peek&&!inQuiz&&!all&&wordsPhase.has(d.phase)?focusWord(d):null;
-    const showingWord=w&&d.phase!=="review"&&!known(d.seen,canon(w.word))?.recall;
+    const groupPhase=!checking&&!inQuiz&&(peek?wordsPhase.has(peek)&&!skipped(d,peek):Boolean(w))?phase:null;
+    const preview=wordPreview?.phase===groupPhase&&stageList(d,groupPhase).find(row=>canon(row.word)===wordPreview.key&&known(d.checks,wordPreview.key));
+    const showingWord=!preview&&w&&d.phase!=="review"&&!known(d.seen,canon(w.word))?.recall;
     const route=routeTasks(d);
     const n=route.filter(x=>x==="quiz"?d.postQuiz?.complete:done(d,x)).length;
     const total=Math.max(1,vocab?vocab.rows.length:inQuiz?z.deck.length:route.length);
@@ -720,10 +723,10 @@
       return;
     }
     if(checking){root.innerHTML+='<section class="panel study-main today-single">'+(vocab?vocabTestCard(d,vocab):vocabHub(d))+'</section>';return;}
-    root.innerHTML+=vocabLauncher(d)+pause+wordGroupNavigation(d,w)+feedback
-      +(peek||inQuiz?'<section class="panel study-main today-single">'+(peek?peekContent:postQuizCard(d))+'</section>'
+    root.innerHTML+=vocabLauncher(d)+pause+wordGroupNavigation(d,groupPhase,preview||w)+(preview?"":feedback)
+      +(preview?studyWord({...d,phase:groupPhase},preview):peek||inQuiz?'<section class="panel study-main today-single">'+(peek?peekContent:postQuizCard(d))+'</section>'
       :wordsPhase.has(d.phase)?studyWord(d):'<section class="panel study-main today-single">'+(d.phase==="grammar"?grammarCard(d):d.phase==="appendix"?appendixCard(d):d.phase==="sentence"?sentenceCard(d):mediaKinds.has(d.phase)?mediaCard(d,d.phase):followCard(d))+'</section>');
-    if(w)positionCurrentWord();
+    if(preview||w)positionCurrentWord();
   }
   function addWords(d,items){
     d.book=unique([...d.book,...items]);save();
@@ -779,19 +782,30 @@
     const cmd=b.dataset.todayAction,d=today(),w=wordsPhase.has(d.phase)?focusWord(d):null,previous=visibleStudyWord();
     if(cmd==="audio"||cmd==="speak"){
       window.SHANGHAI_DICTATION_LETTERS?.stop();
-      const word=cmd==="audio"?b.dataset.text:w?.word;
+      const word=cmd==="audio"?b.dataset.text:visibleStudyWord()||w?.word;
       speakStudyWord(word);
       return;
     }
     if(cmd==="choose-word"){
-      const chosen=!peek&&wordsPhase.has(d.phase)?stageList(d,d.phase)[Number(b.dataset.index)]:null;
-      if(!chosen||!w||known(d.checks,canon(chosen.word))||canon(chosen.word)===canon(w.word))return;
+      const phase=peek||d.phase;
+      const chosen=wordsPhase.has(phase)&&!skipped(d,phase)?stageList(d,phase)[Number(b.dataset.index)]:null;
+      if(!chosen)return;
+      const key=canon(chosen.word);
       window.SHANGHAI_PHONICS_DECK?.stop();
-      d.candidate={phase:d.phase,key:canon(chosen.word)};d.lastResult=null;
-      save();render();playIfWordChanged(previous);
+      if(known(d.checks,key))wordPreview={phase,key};
+      else if(!peek){wordPreview=null;d.candidate={phase,key};d.lastResult=null;save();}
+      render();playIfWordChanged(previous);
       root.querySelector('.today-group-track [aria-current="step"]')?.focus({preventScroll:true});
       return;
     }
+    if(cmd==="close-word-preview"){
+      wordPreview=null;
+      window.SHANGHAI_PHONICS_DECK?.stop();
+      render();playIfWordChanged(previous);
+      (root.querySelector('.today-group-track [aria-current="step"]')||root.querySelector("#today-stage-title"))?.focus({preventScroll:true});
+      return;
+    }
+    wordPreview=null;
     if(cmd==="favorite"&&w){toggleFavorite(w);render();root.querySelector('[data-today-action="favorite"]')?.focus({preventScroll:true});return;}
     window.SHANGHAI_PHONICS_DECK?.stop();
     if(cmd==="edit"){d.editing=true;d.lastResult=null;d.vocabView=null;peek=null;}
@@ -997,7 +1011,7 @@
     if(e.target.id!=="today-position"){window.scrollTo(0,0);root.querySelector("#today-stage-title")?.focus({preventScroll:true});}
   });
 
-  window.SHANGHAI_STUDY_TODAY={show(){peek=null;render();},registerFavorites,brief(){
+  window.SHANGHAI_STUDY_TODAY={show(){peek=null;wordPreview=null;render();},registerFavorites,brief(){
     const d=today(),route=routeTasks(d,suggestedWords(d).length?suggestedWords(d):d.book);
     const n=route.filter(x=>x==="quiz"?d.postQuiz?.complete:done(d,x)).length;
     const next=route.find(x=>x==="quiz"?!d.postQuiz?.complete:pending(d,x));
