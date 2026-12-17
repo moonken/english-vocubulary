@@ -193,7 +193,7 @@
 .today-group-track {display:flex;align-items:center;gap:5px;overflow-x:auto;overscroll-behavior-inline:contain;padding:3px 3px 6px;scrollbar-width:thin}
 .today-group-track .button {display:inline-flex;gap:4px;align-items:center;flex:0 0 auto;max-width:92%;min-height:40px;padding:5px 9px;font-size:13px;overflow-wrap:anywhere}
 .today-group-track .button[data-word-state="current"] {color:#fff;background:#265f47;border-color:#265f47;font-weight:750}
-.today-group-track .button[data-word-state="done"] {opacity:1;background:#eaf4ee;border-color:#d5e7db;color:#416754;cursor:default}
+.today-group-track .button[data-word-state="done"] {opacity:1;background:#eaf4ee;border-color:#d5e7db;color:#416754;cursor:pointer}
 
 .today-video {display:grid;gap:7px}
 .today-video h3 {font-size:18px;overflow-wrap:anywhere}
@@ -324,3 +324,6 @@
   #view-study-today.today-focus:has(.today-grade) .today-card-layout :is(button,summary,a) {scroll-margin-block-end:calc(88px + var(--grade-safe))}
   #view-study-today.today-focus .today-recall-link {margin-block:10px 0}
 }
+
+.today-word-grade {font-size:.78em;white-space:nowrap;font-weight:650}
+.today-group-track .button:not([aria-current]) .today-word-grade[data-grade="review"] {color:#8b4b12;background:#fff0d5;border-radius:8px;padding:1px 5px}
