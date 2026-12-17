@@ -69,8 +69,11 @@
   }
   function updatePort() {
     $("#harbor-count").textContent=step+" / "+route.length;
-    $("#harbor-dots").innerHTML=route.map((_,i)=>'<i class="'+(i<step?'lit':i===step?'here':'')+'"></i>').join("");
-    $("#harbor-port").textContent=step===route.length?"抵达吴淞口":"下一站 · "+ports[step===route.length-1?5:step+1];
+    const dotCount=Math.min(route.length,10);
+    const lit=Math.floor(step*dotCount/route.length);
+    $("#harbor-dots").innerHTML=Array.from({length:dotCount},(_,i)=>'<i class="'+(i<lit?'lit':i===lit?'here':'')+'"></i>').join("");
+    const port=step===route.length-1?5:Math.min(4,1+Math.floor(step*5/route.length));
+    $("#harbor-port").textContent=step===route.length?"抵达吴淞口":"下一站 · "+ports[port];
   }
   function next() {
     if(assigned){assigned.stop?.();stopPlayback();}
@@ -82,7 +85,8 @@
     if (tiles.join("").startsWith(spelling())) tiles.push(tiles.shift());
     updatePort();
     $("#harbor-kind").textContent=dictating()?"听词拼写":assigned?"我的作业词单":bonus.has(item.id)?"到期复习":state.wordbook.includes(item.id)?"生词本":"看词义，拼英文";
-    $("#harbor-clue").textContent=dictating()?"先听，再拼出这个词":item.meaning.split(/[；;]/)[0].slice(0,60)||"先听，再拼出这个词";
+    const meaning=item.meaning?.trim()||"";
+    $("#harbor-clue").textContent=dictating()?(meaning||"先听，再拼出这个词"):(meaning.split(/[；;]/)[0].slice(0,60)||"先听，再拼出这个词");
     $("#harbor-word-audio").hidden=!assigned;
     $("#harbor-clue").classList.toggle("long",$("#harbor-clue").textContent.length>11);
     $("#harbor-pos").textContent=dictating()?"":item.pos||"";

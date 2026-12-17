@@ -545,7 +545,7 @@
     const test=vocabSession(d), ferry=window.SHANGHAI_HARBOR;
     if(!test||test.mode!=="listen"||test.complete||!ferry)return;
     const pending=()=>test.rows.map((w,i)=>({...w,i,letters:ferryLetters(w.word)})).filter(w=>!test.responses[w.i]);
-    const rows=pending().slice(0,5);
+    const rows=pending();
     if(!rows.length){test.complete=true;save();render();return;}
     ferry.openAssigned(rows,{
       dictation:true,
@@ -599,7 +599,7 @@
     }
     if(test.mode==="listen"){
       const answered=test.responses.filter(Boolean).length;
-      return head+'<p class="muted">夜航听写 · 已练 '+answered+' / '+test.rows.length+' 个词</p><p>听词后点字母拼写，也可以报字母。每趟最多练 5 个，没练完可以接着来。</p><div class="today-buttons">'+action("vocab-sail",answered?"继续夜航听写":"开始夜航听写",true)+'</div>'+back;
+      return head+'<p class="muted">夜航听写 · 已练 '+answered+' / '+test.rows.length+' 个词</p><p>看中文词义、听发音，再点选或报出字母。整组一次练完，中途退出也可以继续。</p><div class="today-buttons">'+action("vocab-sail",answered?"继续夜航听写":"开始夜航听写",true)+'</div>'+back;
     }
     const w=test.rows[test.index], result=test.responses[test.index];
     const sound=action("audio","听发音",false,'data-text="'+esc(w.word)+'"');
