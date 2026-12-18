@@ -1,10 +1,11 @@
-/* Client-side voice and letter controls. Never start the microphone without a button click. */
+/* Client-side voice and letter controls. Night Ferry can start after the learner opens a dictation. */
 (() => {
   "use strict";
   const letters="abcdefghijklmnopqrstuvwxyz";
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   const names={ay:"a",aye:"a",bee:"b",be:"b",cee:"c",see:"c",sea:"c",dee:"d",ee:"e",eff:"f",gee:"g",aitch:"h",haitch:"h",eye:"i",jay:"j",kay:"k",el:"l",ell:"l",em:"m",en:"n",oh:"o",pee:"p",cue:"q",queue:"q",ar:"r",are:"r",ess:"s",tee:"t",tea:"t",you:"u",yew:"u",vee:"v",doubleu:"w",ex:"x",why:"y",zee:"z",zed:"z",space:" ",hyphen:"-",apostrophe:"'"};
   let active=null;
+  const auto=new WeakMap();
   function parse(s){
     const cleaned=s.normalize("NFKC").replace(/\bdouble[\s-]+(?:u|you|yew)\b/gi,"doubleu").replace(/[.,?!;:·-]/g," ").trim();
     if(!cleaned)return null;
@@ -41,6 +42,7 @@
       const session=active;
       if(session.ending)return;
       session.ending=true;
+      if(auto.has(form))auto.set(form,false);
       status(form,"正在识别刚才的声音…");
       try{
         session.rec.stop();
@@ -51,7 +53,7 @@
     stop();
     window.SHANGHAI_PHONICS_DECK?.stop();
     let rec;
-    try{rec=new Speech();}catch{status(form,"语音识别无法启动，可用键盘输入。");return;}
+    try{rec=new Speech();}catch{if(auto.has(form))auto.set(form,false);status(form,"语音识别无法启动，可用键盘输入。");return;}
     const session={rec,form,btn,label:btn.textContent,heard:false};
     active=session;
     rec.lang="en-US";rec.interimResults=false;rec.continuous=true;rec.maxAlternatives=3;
@@ -72,6 +74,7 @@
     };
     rec.onerror=event=>{
       if(active!==session)return;
+      if(auto.has(form)&&event.error!=="no-speech")auto.set(form,false);
       const messages={"not-allowed":"麦克风权限未开启。可以在浏览器里开启，或用键盘输入。","service-not-allowed":"浏览器没有开放语音识别，可用键盘输入。","audio-capture":"没找到可用麦克风，可用键盘输入。","no-speech":"没听到声音。可以再点一次开始，或用键盘输入。",network:"语音服务暂时连不上，可用键盘输入。"};
       stop(messages[event.error]||"语音识别暂停，可再试一次或用键盘输入。");
     };
@@ -82,7 +85,7 @@
       btn.setAttribute("aria-pressed","false");btn.textContent=session.label;
       if(!session.heard)status(form,"没有收到可用的识别结果，可重试或用键盘输入。");
     };
-    try{rec.start();}catch{stop("语音识别没能启动，请用键盘输入。");}
+    try{rec.start();}catch{if(auto.has(form))auto.set(form,false);stop("语音识别没能启动，请用键盘输入。");}
   }
   const key=(value,label)=>'<button type="button" class="letter-key" data-letter-control="'+value+'">'+label+'</button>';
   const voiceButton=Speech?'<button type="button" class="button button-ghost" data-letter-control="voice" aria-pressed="false">报字母</button>':"";
@@ -102,7 +105,7 @@
     if(!b){if(event.target.closest("[data-nav]"))stop();return;}
     const form=b.closest("[data-letter-dictation]"), input=form?.querySelector('input[name="answer"]');if(!input)return;
     const cmd=b.dataset.letterControl;
-    if(cmd==="voice"){start(form,input,b);return;}
+    if(cmd==="voice"){if(active?.btn!==b&&auto.has(form))auto.set(form,true);start(form,input,b);return;}
     if(cmd==="undo"){change(input,input.value.slice(0,-1));return;}
     if(cmd==="redo"){stop();change(input,"");status(form,"本题已清空，可以重新报字母或用键盘输入。");return;}
     const letter=cmd==="space"?" ":cmd==="hyphen"?"-":cmd==="apostrophe"?"'":cmd;
@@ -110,6 +113,14 @@
   },true);
   window.addEventListener("pagehide",()=>stop());
   window.addEventListener("hashchange",()=>stop());
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();});
-  window.SHANGHAI_DICTATION_LETTERS={controls,stop};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(active&&auto.has(active.form))auto.set(active.form,false);stop();}});
+  function startFor(form,fresh=false){
+    if(fresh)auto.set(form,true);
+    if(!auto.get(form)||document.hidden||form.hidden||active?.form===form)return false;
+    const btn=form.querySelector('[data-letter-control="voice"]'), input=form.querySelector('input[name="answer"]');
+    if(!btn||!input)return false;
+    start(form,input,btn);
+    return active?.form===form;
+  }
+  window.SHANGHAI_DICTATION_LETTERS={controls,stop,startFor};
 })();
