@@ -35,7 +35,7 @@
     input.value=value.slice(0,200);
     input.dispatchEvent(new Event("input",{bubbles:true}));
   }
-  function start(form,input,btn,whole){
+  function start(form,input,btn){
     if(!Speech){status(form,"这个浏览器不支持本站语音识别，可用键盘输入。");return;}
     if(active?.btn===btn){
       const session=active;
@@ -54,22 +54,12 @@
     try{rec=new Speech();}catch{status(form,"语音识别无法启动，可用键盘输入。");return;}
     const session={rec,form,btn,label:btn.textContent,heard:false};
     active=session;
-    rec.lang="en-US";rec.interimResults=false;rec.continuous=!whole;rec.maxAlternatives=3;
+    rec.lang="en-US";rec.interimResults=false;rec.continuous=true;rec.maxAlternatives=3;
     btn.setAttribute("aria-pressed","true");btn.textContent="结束收音";
     status(form,"正在打开麦克风…");
-    rec.onstart=()=>{if(active===session)status(form,whole?"正在听。请读出英文单词或词组。":"正在听。请一个字母一个字母报。");};
+    rec.onstart=()=>{if(active===session)status(form,"正在听。请逐个报英文字母。");};
     rec.onresult=event=>{
       if(active!==session||!form.isConnected)return;
-      if(whole){
-        const raw=Array.from(event.results).slice(event.resultIndex).filter(row=>row.isFinal).map(row=>row[0]?.transcript||"").join(" ");
-        const heard=raw.normalize("NFKC").trim().toLowerCase().replace(/[‘’]/g,"'").replace(/[–—‑]/g,"-").replace(/[.!?,;:]+$/g,"").trim();
-        if(/^[a-z]+(?:[' -][a-z]+)*$/.test(heard)){
-          session.heard=true;
-          change(input,heard);
-          status(form,"已填入："+heard+"。可以修改，再确认拼写。");
-        }
-        return;
-      }
       let heard="",unclear=false;
       for(let i=event.resultIndex;i<event.results.length;i++){
         const row=event.results[i]; if(!row.isFinal)continue;
@@ -95,13 +85,14 @@
     try{rec.start();}catch{stop("语音识别没能启动，请用键盘输入。");}
   }
   const key=(value,label)=>'<button type="button" class="letter-key" data-letter-control="'+value+'">'+label+'</button>';
-  const voiceButtons=Speech?'<button type="button" class="button button-ghost" data-letter-control="word" aria-pressed="false">报单词</button><button type="button" class="button button-ghost" data-letter-control="voice" aria-pressed="false">报字母</button>':"";
-  const voiceHelp=Speech?"可直接读单词，也可逐个报字母。浏览器语音识别可能需要联网。":"这个浏览器不支持本站语音识别，可用键盘输入。";
+  const voiceButton=Speech?'<button type="button" class="button button-ghost" data-letter-control="voice" aria-pressed="false">报字母</button>':"";
+  const redoButton='<button type="button" class="button button-ghost" data-letter-control="redo">重来</button>';
+  const voiceHelp=Speech?"逐个报英文字母，识别后直接填入上方拼写框。":"这个浏览器不支持本站语音识别，可用键盘输入。";
   function controls({compact=false}={}){
-    if(compact)return '<div class="letter-dictation-actions">'+voiceButtons+'</div><p class="letter-dictation-help">'+voiceHelp+'</p><p data-letters-status class="letter-dictation-status" role="status"></p>';
+    if(compact)return '<div class="letter-dictation-actions">'+voiceButton+redoButton+'</div><p class="letter-dictation-help">'+voiceHelp+'</p><p data-letters-status class="letter-dictation-status" role="status"></p>';
     return '<div class="letter-dictation"><div class="letter-dictation-actions">'
-      +voiceButtons
-      +'<button type="button" class="button button-ghost" data-letter-control="undo">删最后一位</button><button type="button" class="button button-ghost" data-letter-control="clear">清空</button></div>'
+      +voiceButton+redoButton
+      +'<button type="button" class="button button-ghost" data-letter-control="undo">删最后一位</button></div>'
       +'<p class="letter-dictation-help">'+voiceHelp+'</p>'
       +'<p class="letter-dictation-status" data-letters-status role="status"></p><details class="letter-keyboard" '+(Speech?"":"open")+'><summary>点字母拼写</summary><div class="letter-keys" role="group" aria-label="字母键盘">'
       +[...letters].map(c=>key(c,c.toUpperCase())).join("")+key("space","空格")+key("hyphen","连字符")+key("apostrophe","撇号")+'</div></details></div>';
@@ -111,9 +102,9 @@
     if(!b){if(event.target.closest("[data-nav]"))stop();return;}
     const form=b.closest("[data-letter-dictation]"), input=form?.querySelector('input[name="answer"]');if(!input)return;
     const cmd=b.dataset.letterControl;
-    if(cmd==="voice"||cmd==="word"){start(form,input,b,cmd==="word");return;}
+    if(cmd==="voice"){start(form,input,b);return;}
     if(cmd==="undo"){change(input,input.value.slice(0,-1));return;}
-    if(cmd==="clear"){change(input,"");return;}
+    if(cmd==="redo"){stop();change(input,"");status(form,"本题已清空，可以重新报字母或用键盘输入。");return;}
     const letter=cmd==="space"?" ":cmd==="hyphen"?"-":cmd==="apostrophe"?"'":cmd;
     if(letter.length===1)change(input,input.value+letter);
   },true);
