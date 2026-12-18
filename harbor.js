@@ -67,7 +67,7 @@
     $("#harbor-close").title=exit;
     $("#harbor-hint").title=assigned?"补上一个字母":"用提示后按重试计分";
 
-    next();
+    next(true);
   }
   function updatePort() {
     $("#harbor-count").textContent=step+" / "+route.length;
@@ -77,7 +77,7 @@
     const port=step===route.length-1?5:Math.min(4,1+Math.floor(step*5/route.length));
     $("#harbor-port").textContent=step===route.length?"抵达吴淞口":"下一站 · "+ports[port];
   }
-  function next() {
+  function next(fresh=false) {
     transition++; advancing=false;
     if(assigned){assigned.stop?.();stopPlayback();}
     if(step===route.length) return finish();
@@ -115,7 +115,10 @@
     $("#harbor-hint").disabled=false;
     say(dictating()?"用键盘拼写，按回车或点「确认拼写」。短语可输入空格，也可以报字母。":assigned&&item.word.toLowerCase()!==spelling()?"这一题只拼字母，不用输入空格或标点。":advanced?"有两个多余字母，看看能不能找出来。":"点选字母或直接打字，拼好后按回车。");
     paint();
-    if(dictating())input.focus();else board.focus({preventScroll:true});
+    if(dictating()){
+      if(window.SHANGHAI_DICTATION_LETTERS?.startFor(voice,fresh))board.focus({preventScroll:true});
+      else input.focus();
+    }else board.focus({preventScroll:true});
   }
   function paint() {
     const full=dictating()?Boolean(typed()):picked.length===spelling().length;
@@ -261,8 +264,13 @@
     assigned=options;advanced=false;showDialog();start(words);
   }};
   $("#harbor-word-audio").onclick=()=>{
-    if(dictating())window.SHANGHAI_DICTATION_LETTERS?.stop();
-    assigned?.audio?.(item,s=>{if(s) say(s,"try");});
+    if(!dictating()){assigned?.audio?.(item,s=>{if(s)say(s,"try");});return;}
+    const round=++transition;
+    const voice=$("#harbor-voice"), service=window.SHANGHAI_DICTATION_LETTERS;
+    service?.stop();
+    Promise.resolve(assigned?.audio?.(item,s=>{if(s&&round===transition)say(s,"try");})).catch(()=>{}).finally(()=>{
+      if(dialog.open&&round===transition&&!solved)service?.startFor(voice);
+    });
   };
   $("#harbor-skip-word").onclick=()=>{if(dictating()&&!solved)settle(true);};
   $("#harbor-voice").addEventListener("submit",e=>{e.preventDefault();check();});
