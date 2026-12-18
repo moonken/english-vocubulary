@@ -7,7 +7,7 @@
   let active=null;
   const auto=new WeakMap();
   function parse(s){
-    const cleaned=s.normalize("NFKC").replace(/\bdouble[\s-]+(?:u|you|yew)\b/gi,"doubleu").replace(/[.,?!;:·-]/g," ").trim();
+    const cleaned=s.normalize("NFKC").replace(/["“”‘’()]/g,"").replace(/\bdouble[\s-]+(?:u|you|yew)\b/gi,"doubleu").replace(/[.,?!;:·-]/g," ").trim();
     if(!cleaned)return null;
     const tokens=cleaned.split(/\s+/u), out=[];
     for(let i=0;i<tokens.length;i++){
@@ -56,21 +56,32 @@
     try{rec=new Speech();}catch{if(auto.has(form))auto.set(form,false);status(form,"语音识别无法启动，可用键盘输入。");return;}
     const session={rec,form,btn,label:btn.textContent,heard:false};
     active=session;
-    rec.lang="en-US";rec.interimResults=false;rec.continuous=true;rec.maxAlternatives=3;
+    rec.lang="en-US";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=3;
     btn.setAttribute("aria-pressed","true");btn.textContent="结束收音";
     status(form,"正在打开麦克风…");
     rec.onstart=()=>{if(active===session)status(form,"正在听。请逐个报英文字母。");};
+    rec.onspeechstart=()=>{if(active===session&&!session.ending)status(form,"听到声音了，正在识别字母…");};
     rec.onresult=event=>{
       if(active!==session||!form.isConnected)return;
-      let heard="",unclear=false;
+      let heard="",preview="",unclear=false;
       for(let i=event.resultIndex;i<event.results.length;i++){
-        const row=event.results[i]; if(!row.isFinal)continue;
+        const row=event.results[i];
         let chunk=null;
         for(let j=0;j<row.length&&chunk===null;j++)chunk=parse(row[j].transcript||"");
-        if(chunk!==null)heard+=chunk;else unclear=true;
+        if(row.isFinal){
+          if(chunk!==null)heard+=chunk;else unclear=true;
+        }else if(chunk!==null)preview+=chunk;
       }
-      if(heard){session.heard=true;change(input,input.value+heard);status(form,"已识别："+Array.from(heard,c=>c===" "?"空格":c.toUpperCase()).join("、")+(unclear?"。有一段没听清，可以接着报。":"。可以继续报。"));}
-      else if(unclear)status(form,"没听清字母，试着每个字母之间停一下。");
+      if(heard){
+        session.heard=true;
+        change(input,input.value+heard);
+      }
+      const show=text=>Array.from(text,c=>c===" "?"空格":c.toUpperCase()).join("、");
+      if(heard||preview){
+        status(form,[heard&&"已填入："+show(heard),preview&&"正在识别："+show(preview),unclear&&"有一段没听清，可接着报。"].filter(Boolean).join(" · "));
+      }else if(unclear){
+        status(form,"这段没听清。试着每个字母分开报，例如 B、A、B、Y。");
+      }
     };
     rec.onerror=event=>{
       if(active!==session)return;
@@ -107,7 +118,16 @@
     const cmd=b.dataset.letterControl;
     if(cmd==="voice"){if(active?.btn!==b&&auto.has(form))auto.set(form,true);start(form,input,b);return;}
     if(cmd==="undo"){change(input,input.value.slice(0,-1));return;}
-    if(cmd==="redo"){stop();change(input,"");status(form,"本题已清空，可以重新报字母或用键盘输入。");return;}
+    if(cmd==="redo"){
+      stop();
+      change(input,"");
+      const voice=form.querySelector('[data-letter-control="voice"]');
+      if(voice){
+        if(auto.has(form))auto.set(form,true);
+        start(form,input,voice);
+      }else status(form,"本题已清空，可用键盘重新输入。");
+      return;
+    }
     const letter=cmd==="space"?" ":cmd==="hyphen"?"-":cmd==="apostrophe"?"'":cmd;
     if(letter.length===1)change(input,input.value+letter);
   },true);
